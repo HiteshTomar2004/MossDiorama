@@ -2,9 +2,10 @@ import { Billboard } from '@react-three/drei'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../../store/usePortfolioStore'
+import { catLivePos } from '../../../store/usePortfolioStore'
 import { sfx } from '../../../utils/sfxPlayer'
 import { RIVER_POINTS } from '../mapConfig'
+import { getCachedTexture } from '../../../utils/textureCache'
 
 /**
  * AnimalSpawnSystem
@@ -118,50 +119,30 @@ const FOX_SPAWNS = [
   { pos: [118.0, 0.05, -57.0], width: 3.0, height: 1.9 },   // Far East Waterside Forest oak
 ]
 
+const _fishPt = new THREE.Vector3()
+const _fishTan = new THREE.Vector3()
+const _fishNorm = new THREE.Vector3()
+
 export const AnimalSpawnSystem = () => {
-  const loader = useMemo(() => new THREE.TextureLoader(), [])
-
-  // ──────────────────────────────────────────────
-  // 1. Texture Loading (Cache-busted v=11)
-  // ──────────────────────────────────────────────
-  const fishTextures = useMemo(() => [0, 1, 2].map((i) => {
-    const t = loader.load(`/assets/fauna/fish_${i}.png?v=11`)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }), [loader])
-
-  // Black and Red Koi (Hi Utsuri / Beni Kumonryu)
-  const blackFishTextures = useMemo(() => [0, 1, 2].map((i) => {
-    const t = loader.load(`/assets/fauna/fish_black_${i}.png?v=1`)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }), [loader])
-
-  const frogTextures = useMemo(() => [0, 1, 2, 3].map((i) => {
-    const t = loader.load(`/assets/fauna/frog_${i}.png?v=14`)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }), [loader])
-
-  // Wayfinder-style songbird: 0: perch, 1: alert head-tilt, 2: wing-up, 3: wing-down
-  const birdTextures = useMemo(() => [0, 1, 2, 3].map((i) => {
-    const t = loader.load(`/assets/fauna/parrot_${i}.png?v=13`)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }), [loader])
-
-  // Wayfinder-style curled fox: sleep (closed eye + 'z') and awake (open cartoon eye)
-  const foxSleepTex = useMemo(() => {
-    const t = loader.load('/assets/fauna/fox_sleep_0.png?v=12')
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [loader])
-
-  const foxAwakeTex = useMemo(() => {
-    const t = loader.load('/assets/fauna/fox_sit_0.png?v=12')
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [loader])
+  // Retrieve preloaded fauna textures from shared cache (deduplicated canonical URLs)
+  const fishTextures = useMemo(
+    () => [0, 1, 2].map((i) => getCachedTexture(`/assets/fauna/fish_${i}.webp`)),
+    []
+  )
+  const blackFishTextures = useMemo(
+    () => [0, 1, 2].map((i) => getCachedTexture(`/assets/fauna/fish_black_${i}.webp`)),
+    []
+  )
+  const frogTextures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/fauna/frog_${i}.webp`)),
+    []
+  )
+  const birdTextures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/fauna/parrot_${i}.webp`)),
+    []
+  )
+  const foxSleepTex = useMemo(() => getCachedTexture('/assets/fauna/fox_sleep_0.webp'), [])
+  const foxAwakeTex = useMemo(() => getCachedTexture('/assets/fauna/fox_sit_0.webp'), [])
 
   // Build river spline curve
   const riverCurve = useMemo(() => {
@@ -228,11 +209,10 @@ export const AnimalSpawnSystem = () => {
   // ──────────────────────────────────────────────
   // 3. Main Fauna Update Loop (useFrame)
   // ──────────────────────────────────────────────
-  useFrame((_, delta) => {
-    const time = performance.now() * 0.001
-    const catPos = usePortfolioStore.getState().catCurrentPos
-    const px = catPos ? catPos[0] : 0
-    const pz = catPos ? catPos[2] : 0
+  useFrame(({ clock }, delta) => {
+    const time = clock.getElapsedTime()
+    const px = catLivePos[0]
+    const pz = catLivePos[2]
 
     // ──────────────────────────────────────────────
     // A. River Koi: Swimming head-first downstream
@@ -247,6 +227,9 @@ export const AnimalSpawnSystem = () => {
           rippleTimer: Math.random() * 2.0,
           rippleScale: 0.2,
           rippleAlpha: 0.35,
+          posX: 0,
+          posZ: 0,
+          placed: false,
         }
         fishStates.current[idx] = st
       }
@@ -258,6 +241,12 @@ export const AnimalSpawnSystem = () => {
       st.u += cfg.speed * delta
       if (st.u >= 0.99) {
         st.u = 0.01
+        st.placed = false
+      }
+
+      // Skip expensive curve arc-length lookup & GPU updates when far outside camera view
+      if (st.placed && (Math.abs(px - st.posX) > 54 || Math.abs(pz - st.posZ) > 54)) {
+        return
       }
 
       // Smooth edge fade: fade-in at upstream mountain origin [0.01, 0.06], fade-out at downstream map boundary [0.94, 0.99]
@@ -275,23 +264,25 @@ export const AnimalSpawnSystem = () => {
         st.frame = (st.frame + 1) % 3
         const activeTex = (cfg.variant === 'black_red' ? blackFishTextures : fishTextures)[st.frame]
         mat.map = activeTex
-        mat.needsUpdate = true
       }
 
-      const pt = riverCurve.getPointAt(st.u)
-      const tangent = riverCurve.getTangentAt(st.u)
-      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
+      riverCurve.getPointAt(st.u, _fishPt)
+      riverCurve.getTangentAt(st.u, _fishTan)
+      _fishNorm.set(-_fishTan.z, 0, _fishTan.x).normalize()
 
       const weave = Math.sin(time * 2.6 + cfg.phase) * 0.38
       const currentOffset = cfg.lateralOffset + weave
 
-      const posX = pt.x + normal.x * currentOffset
-      const posZ = pt.z + normal.z * currentOffset
+      const posX = _fishPt.x + _fishNorm.x * currentOffset
+      const posZ = _fishPt.z + _fishNorm.z * currentOffset
+      st.posX = posX
+      st.posZ = posZ
+      st.placed = true
 
       grp.position.set(posX, 0.05, posZ)
 
       // 180° flipped: Head points downstream in the direction of current
-      const baseAngle = Math.atan2(tangent.x, tangent.z) + Math.PI
+      const baseAngle = Math.atan2(_fishTan.x, _fishTan.z) + Math.PI
       const steerAngle = Math.cos(time * 2.6 + cfg.phase) * 0.18
       grp.rotation.set(0, baseAngle + steerAngle, 0)
 
@@ -301,7 +292,7 @@ export const AnimalSpawnSystem = () => {
           st.rippleTimer = 0
           st.rippleScale = 0.2
           st.rippleAlpha = 0.35
-          ripple.position.set(posX - tangent.x * 0.7, 0.04, posZ - tangent.z * 0.7)
+          ripple.position.set(posX - _fishTan.x * 0.7, 0.04, posZ - _fishTan.z * 0.7)
         } else {
           st.rippleScale += delta * 0.6
           st.rippleAlpha = Math.max(0, 0.35 * (1.0 - st.rippleTimer / 2.0))
@@ -315,6 +306,7 @@ export const AnimalSpawnSystem = () => {
     // B. Riverbank Frogs: On dry banks with cute croaks
     // ──────────────────────────────────────────────
     FROG_SPAWNS.forEach((spawn, idx) => {
+      if (Math.abs(px - spawn.pos[0]) > 54 || Math.abs(pz - spawn.pos[2]) > 54) return
       let st = frogStates.current[idx]
       if (!st) {
         st = {
@@ -335,7 +327,7 @@ export const AnimalSpawnSystem = () => {
       st.hopCooldown = Math.max(0, st.hopCooldown - delta)
 
       // Enter/Exit Hysteresis: interact ONCE when cat enters (< 5.0 units), reset only when cat leaves (> 7.5 units)
-      if (catPos && !st.isHopping) {
+      if (!st.isHopping) {
         const dx = px - spawn.pos[0]
         const dz = pz - spawn.pos[2]
         const distSq = dx * dx + dz * dz
@@ -381,7 +373,6 @@ export const AnimalSpawnSystem = () => {
 
       if (mat.map !== frogTextures[st.frame]) {
         mat.map = frogTextures[st.frame]
-        mat.needsUpdate = true
       }
     })
 
@@ -389,6 +380,7 @@ export const AnimalSpawnSystem = () => {
     // C. Wayfinder-Style Songbirds: Perched, flutter on approach
     // ──────────────────────────────────────────────
     BIRD_PERCHES.forEach((spawn, idx) => {
+      if (Math.abs(px - spawn.pos[0]) > 54 || Math.abs(pz - spawn.pos[2]) > 54) return
       const grp = birdGrpRefs.current[idx]
       const mat = birdMatRefs.current[idx]
       let st = birdStates.current[idx]
@@ -410,7 +402,7 @@ export const AnimalSpawnSystem = () => {
       st.cooldown = Math.max(0, st.cooldown - delta)
 
       // Enter/Exit Hysteresis: flutter & chirp ONCE on approach (< 5.5 units), reset when cat leaves (> 8.0 units)
-      if (catPos && !st.isFluttering) {
+      if (!st.isFluttering) {
         const dx = px - spawn.pos[0]
         const dz = pz - spawn.pos[2]
         const distSq = dx * dx + dz * dz
@@ -458,7 +450,6 @@ export const AnimalSpawnSystem = () => {
 
       if (mat.map !== birdTextures[st.frame]) {
         mat.map = birdTextures[st.frame]
-        mat.needsUpdate = true
       }
     })
 
@@ -466,6 +457,7 @@ export const AnimalSpawnSystem = () => {
     // D. Wayfinder-Style Curled Foxes: Sleep & Eye Open on Approach
     // ──────────────────────────────────────────────
     FOX_SPAWNS.forEach((spawn, idx) => {
+      if (Math.abs(px - spawn.pos[0]) > 54 || Math.abs(pz - spawn.pos[2]) > 54) return
       let st = foxStates.current[idx]
       if (!st) {
         st = { isAwake: false, awakeTimer: 0 }
@@ -494,7 +486,6 @@ export const AnimalSpawnSystem = () => {
       const targetTex = st.isAwake ? foxAwakeTex : foxSleepTex
       if (mat.map !== targetTex) {
         mat.map = targetTex
-        mat.needsUpdate = true
       }
     })
   })

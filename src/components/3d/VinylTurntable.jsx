@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
 
 /**
  * VinylTurntable
@@ -21,6 +21,7 @@ export const VinylTurntable = ({ position = [102.3, 0, -66.7] }) => {
 
   const recordRef = useRef()
   const tonearmRef = useRef()
+  const isCatNearRef = useRef(false)
   const [isHovered, setIsHovered] = useState(false)
   const [isCatNear, setIsCatNear] = useState(false)
 
@@ -97,13 +98,13 @@ export const VinylTurntable = ({ position = [102.3, 0, -66.7] }) => {
       )
     }
 
-    // 3. Cat proximity check
-    const catPos = usePortfolioStore.getState().catCurrentPos
-    if (catPos) {
-      const dx = catPos[0] - position[0]
-      const dz = catPos[2] - position[2]
-      const distSq = dx * dx + dz * dz
-      setIsCatNear(distSq < 18.0) // within ~4.2 units
+    // 3. Cat proximity check (only trigger React state when crossing threshold)
+    const dx = catLivePos[0] - position[0]
+    const dz = catLivePos[2] - position[2]
+    const near = dx * dx + dz * dz < 18.0
+    if (near !== isCatNearRef.current) {
+      isCatNearRef.current = near
+      setIsCatNear(near)
     }
   })
 

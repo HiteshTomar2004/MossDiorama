@@ -79,23 +79,3 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #373a45;
 }
-
-/* Subtle Silksong filigree border utility */
-.silksong-border {
-  border: 1px solid rgba(130, 216, 180, 0.2);
-  box-shadow: 0 0 15px rgba(11, 20, 15, 0.8), inset 0 0 15px rgba(82, 183, 136, 0.05);
-}
-
-.silksong-card {
-  background: linear-gradient(135deg, rgba(16, 28, 21, 0.92) 0%, rgba(9, 16, 12, 0.96) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(130, 216, 180, 0.22);
-}
-
-.silksong-glow {
-  text-shadow: 0 0 12px rgba(223, 157, 82, 0.6);
-}
-
-.spore-glow-text {
-  text-shadow: 0 0 10px rgba(130, 216, 180, 0.5);
-}

@@ -328,30 +328,12 @@ export const WoodenFootbridge = ({
         />
       </mesh>
 
-      {/* 4. Warm Cozy Amber Lantern Lights on the 4 Corners */}
+      {/* 4. Warm Cozy Amber Lantern Light */}
       <pointLight
-        position={[-cornerX, cornerY, width / 2 - 0.2]}
+        position={[0, 1.45, 0]}
         color="#ff9e34"
-        intensity={1.6}
-        distance={7.5}
-      />
-      <pointLight
-        position={[-cornerX, cornerY, -width / 2 + 0.2]}
-        color="#ff9e34"
-        intensity={1.6}
-        distance={7.5}
-      />
-      <pointLight
-        position={[cornerX, cornerY, width / 2 - 0.2]}
-        color="#ff9e34"
-        intensity={1.6}
-        distance={7.5}
-      />
-      <pointLight
-        position={[cornerX, cornerY, -width / 2 + 0.2]}
-        color="#ff9e34"
-        intensity={1.6}
-        distance={7.5}
+        intensity={2.4}
+        distance={11}
       />
     </group>
   )

@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../../store/usePortfolioStore'
+import { catLivePos } from '../../../store/usePortfolioStore'
 import { sfx } from '../../../utils/sfxPlayer'
 
 // -------------------------------------------------------------
@@ -267,10 +267,9 @@ export const RetroRobotBase = ({
     }
 
     // 5. Cat Proximity Tracking & Head Swivel
-    const catPos = usePortfolioStore.getState().catCurrentPos
-    if (catPos && headRef.current) {
-      const dx = catPos[0] - position[0]
-      const dz = catPos[2] - position[2]
+    if (headRef.current) {
+      const dx = catLivePos[0] - position[0]
+      const dz = catLivePos[2] - position[2]
       const distSq = dx * dx + dz * dz
 
       // Head smoothly turns towards cat within 9 units

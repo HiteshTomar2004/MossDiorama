@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
 import { CURATED_TRACKS } from '../../data/musicData'
 
 export const AudioController = () => {
@@ -10,7 +10,7 @@ export const AudioController = () => {
   const clearSeekTarget = usePortfolioStore((s) => s.clearSeekTarget)
 
   const is3DMode = usePortfolioStore((s) => s.is3DMode)
-  const catCurrentPos = usePortfolioStore((s) => s.catCurrentPos)
+  const worldReady = usePortfolioStore((s) => s.worldReady)
 
   const isSpotifyPlaying = usePortfolioStore((s) => s.isSpotifyPlaying)
 
@@ -21,8 +21,12 @@ export const AudioController = () => {
   const intervalRef = useRef(null)
 
   // 1. AudioContext and Background Atmosphere Initialization
+  // Wait for 3D scene sequential loading to finish (or run immediately in 2D mode)
+  // so 2MB background music streams strictly last.
+  const canLoadBackgroundAudio = !is3DMode || worldReady
+
   useEffect(() => {
-    if (audioPlaying) {
+    if (audioPlaying && canLoadBackgroundAudio) {
       try {
         const AudioContext = window.AudioContext || window.webkitAudioContext
         if (!AudioContext) return
@@ -113,10 +117,9 @@ export const AudioController = () => {
         // 3. Cozy Campfire Crackle Pulses (Spatial: only crackles near campfire [0, 0] in 3D)
         intervalRef.current = setInterval(() => {
           if (!audioCtxRef.current || audioCtxRef.current.state !== 'running') return
-          const catPos = usePortfolioStore.getState().catCurrentPos
           const in3D = usePortfolioStore.getState().is3DMode
-          if (in3D && catPos) {
-            const distToFire = Math.hypot(catPos[0], catPos[2])
+          if (in3D) {
+            const distToFire = Math.hypot(catLivePos[0], catLivePos[2])
             if (distToFire > 12.0) return
           }
           try {
@@ -162,11 +165,11 @@ export const AudioController = () => {
       }
       musicGainRef.current = null
     }
-  }, [audioPlaying])
+  }, [audioPlaying, canLoadBackgroundAudio])
 
   // 2. Handle Track Changes
   useEffect(() => {
-    if (!audioPlaying || !musicAudioRef.current) return
+    if (!audioPlaying || !canLoadBackgroundAudio || !musicAudioRef.current) return
     const track = CURATED_TRACKS[currentTrackIndex]
     if (track) {
       const currentSrc = musicAudioRef.current.src

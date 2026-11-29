@@ -11,14 +11,11 @@ import {
   ChevronUp,
   ChevronDown,
   ExternalLink,
-  Disc3,
-  Sparkles,
-  Radio,
   CheckCircle2,
   X,
 } from 'lucide-react'
 import { usePortfolioStore } from '../../store/usePortfolioStore'
-import { CURATED_TRACKS, SPOTIFY_EMBEDS, toSpotifyEmbedUrl, USER_SPOTIFY_CONFIG } from '../../data/musicData'
+import { CURATED_TRACKS, SPOTIFY_EMBEDS, toSpotifyEmbedUrl } from '../../data/musicData'
 
 /**
  * SpotifyPlayer
@@ -26,6 +23,12 @@ import { CURATED_TRACKS, SPOTIFY_EMBEDS, toSpotifyEmbedUrl, USER_SPOTIFY_CONFIG 
  * and authentic Spotify Web embeds with synced controls, scrubber, and spinning vinyl disc.
  */
 export const SpotifyPlayer = () => {
+  const isSpotifyVisible = usePortfolioStore((s) => s.isSpotifyVisible)
+  if (!isSpotifyVisible) return null
+  return <SpotifyPlayerInner />
+}
+
+const SpotifyPlayerInner = () => {
   const audioPlaying = usePortfolioStore((s) => s.audioPlaying)
   const soundVolume = usePortfolioStore((s) => s.soundVolume)
   const currentTrackIndex = usePortfolioStore((s) => s.currentTrackIndex)
@@ -44,10 +47,8 @@ export const SpotifyPlayer = () => {
 
   const toggleAudio = usePortfolioStore((s) => s.toggleAudio)
   const setSoundVolume = usePortfolioStore((s) => s.setSoundVolume)
-  const toggleSpotifyExpanded = usePortfolioStore((s) => s.toggleSpotifyExpanded)
   const setSpotifyExpanded = usePortfolioStore((s) => s.setSpotifyExpanded)
   const setSpotifyVisible = usePortfolioStore((s) => s.setSpotifyVisible)
-  const toggleSpotifyVisible = usePortfolioStore((s) => s.toggleSpotifyVisible)
   const setSpotifyMode = usePortfolioStore((s) => s.setSpotifyMode)
   const setActiveSpotifyEmbedIndex = usePortfolioStore((s) => s.setActiveSpotifyEmbedIndex)
   const setCurrentTrackIndex = usePortfolioStore((s) => s.setCurrentTrackIndex)
@@ -57,7 +58,15 @@ export const SpotifyPlayer = () => {
   const toggleSpotifyLoop = usePortfolioStore((s) => s.toggleSpotifyLoop)
   const toggleSpotifyShuffle = usePortfolioStore((s) => s.toggleSpotifyShuffle)
 
-  const catCurrentPos = usePortfolioStore((s) => s.catCurrentPos)
+  const isNearLake = usePortfolioStore((s) => {
+    if (!s.is3DMode || !s.catCurrentPos) return false
+    return (
+      Math.min(
+        Math.hypot(s.catCurrentPos[0] - 101.5, s.catCurrentPos[2] - (-77.0)),
+        Math.hypot(s.catCurrentPos[0] - 102.3, s.catCurrentPos[2] - (-66.7))
+      ) <= 32.0
+    )
+  })
   const customSpotifyUrl = usePortfolioStore((s) => s.customSpotifyUrl)
   const setCustomSpotifyUrl = usePortfolioStore((s) => s.setCustomSpotifyUrl)
   const [urlInputValue, setUrlInputValue] = useState('')
@@ -66,16 +75,8 @@ export const SpotifyPlayer = () => {
   const [prevVolume, setPrevVolume] = useState(0.4)
   const [embedHeight, setEmbedHeight] = useState(152)
 
-  if (!isSpotifyVisible) return null
-
-  const isLight = !is3DMode && !is2DDarkMode
-  const isNearLake =
-    is3DMode &&
-    catCurrentPos &&
-    Math.min(
-      Math.hypot(catCurrentPos[0] - 101.5, catCurrentPos[2] - (-77.0)),
-      Math.hypot(catCurrentPos[0] - 102.3, catCurrentPos[2] - (-66.7))
-    ) <= 32.0
+  const isLight = is3DMode || !is2DDarkMode
+  const isWarmPaper = is3DMode
 
   const currentTrack = CURATED_TRACKS[currentTrackIndex] || CURATED_TRACKS[0]
   const currentEmbed = SPOTIFY_EMBEDS[activeSpotifyEmbedIndex] || SPOTIFY_EMBEDS[0]
@@ -131,7 +132,9 @@ export const SpotifyPlayer = () => {
       {!isSpotifyExpanded ? (
         <div
           className={`flex items-center space-x-2.5 px-3 py-2 rounded-2xl shadow-xl backdrop-blur-md transition-all duration-300 group cursor-pointer ${
-            isLight
+            isWarmPaper
+              ? 'bg-[#faf6ee]/95 border border-[#231f1b]/15 text-[#231f1b] hover:border-[#231f1b]/30'
+              : isLight
               ? 'bg-white/95 border border-neutral-200 text-neutral-800 hover:border-neutral-300'
               : 'bg-[#121418]/95 border border-white/[0.08] text-[#f4f4f6] hover:border-white/[0.16]'
           }`}
@@ -160,7 +163,7 @@ export const SpotifyPlayer = () => {
             <div className="flex items-center space-x-1 truncate">
               <span
                 className={`text-[10px] truncate ${
-                  isLight ? 'text-neutral-500' : 'text-neutral-400'
+                  isWarmPaper ? 'text-[#6e655b]' : isLight ? 'text-neutral-500' : 'text-neutral-400'
                 }`}
               >
                 {displayArtist}
@@ -223,7 +226,9 @@ export const SpotifyPlayer = () => {
            ───────────────────────────────────────────────────────────── */
         <div
           className={`w-[320px] sm:w-[356px] rounded-2xl shadow-2xl backdrop-blur-xl transition-all duration-300 border overflow-hidden ${
-            isLight
+            isWarmPaper
+              ? 'bg-[#faf6ee]/96 border-[#231f1b]/15 text-[#231f1b]'
+              : isLight
               ? 'bg-white/95 border-neutral-200/90 text-neutral-800'
               : 'bg-[#121418]/95 border-white/[0.08] text-[#f4f4f6]'
           }`}
@@ -231,15 +236,19 @@ export const SpotifyPlayer = () => {
           {/* Card Header */}
           <div
             className={`flex items-center justify-between px-4 py-3 border-b ${
-              isLight ? 'border-neutral-100 bg-neutral-50/50' : 'border-white/[0.05] bg-[#16191f]/60'
+              isWarmPaper
+                ? 'border-[#231f1b]/10 bg-[#f3ede1]/70'
+                : isLight
+                ? 'border-neutral-100 bg-neutral-50/50'
+                : 'border-white/[0.05] bg-[#16191f]/60'
             }`}
           >
             <div className="flex items-center space-x-2">
               <svg className="w-4 h-4 fill-[#1db954]" viewBox="0 0 24 24">
                 <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.48.66.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" />
               </svg>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-[#1db954]">
-                {isNearLake ? '🌊 Lakeside Vinyl Stream' : 'Spotify Atmosphere'}
+              <span className="text-[11px] font-bold tracking-wider uppercase text-[#15803d]">
+                {isNearLake ? 'Lakeside Vinyl Stream' : 'Music Player'}
               </span>
             </div>
 
@@ -680,7 +689,7 @@ export const SpotifyPlayer = () => {
                   }`}
                   title={audioPlaying && !isSpotifyPlaying ? 'Click to Mute Ambient Audio' : 'Click to Play Ambient Audio'}
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${audioPlaying && !isSpotifyPlaying ? 'bg-amber-400 animate-ping' : 'bg-neutral-500'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${audioPlaying && !isSpotifyPlaying ? 'bg-amber-500' : 'bg-neutral-500'}`} />
                   <span>{audioPlaying && !isSpotifyPlaying ? 'Active' : 'Muted (Resume)'}</span>
                 </button>
               </div>

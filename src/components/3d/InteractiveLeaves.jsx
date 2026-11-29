@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { catLivePos } from '../../store/usePortfolioStore'
 import { TRAILS, CLEARINGS, BRIDGE_CONFIG } from './mapConfig'
 
 // -------------------------------------------------------------
@@ -252,118 +252,28 @@ function playLeafRustleSound() {
 }
 
 // -------------------------------------------------------------
-// Single Interactive Leaf Mesh (High Visibility & Kinetic Flutter)
-// -------------------------------------------------------------
-const SingleLeaf = ({ initialPos, initialRot, initialScale, texture }) => {
-  const meshRef = useRef()
-
-  // Physics state
-  const state = useRef({
-    currentPos: new THREE.Vector3(...initialPos),
-    baseY: initialPos[1],
-    vel: new THREE.Vector3(0, 0, 0),
-    rot: new THREE.Euler(...initialRot),
-    rotVel: new THREE.Vector3(0, 0, 0),
-    isAirborne: false,
-    flutterSeed: Math.random() * 100,
-    hasInteracted: false,
-  })
-
-  // Trigger flutter kick when cat brushes near
-  const kickLeaf = (intensity = 1.0) => {
-    state.current.isAirborne = true
-    state.current.vel.y = (2.2 + Math.random() * 1.4) * intensity // Floats high enough to clearly enjoy
-    state.current.vel.x = (Math.random() - 0.5) * 2.2 * intensity
-    state.current.vel.z = (Math.random() - 0.5) * 2.2 * intensity
-    state.current.rotVel.x = (Math.random() - 0.5) * 7.5 * intensity
-    state.current.rotVel.y = (Math.random() - 0.5) * 8.0 * intensity
-    state.current.rotVel.z = (Math.random() - 0.5) * 7.5 * intensity
-    playLeafRustleSound()
-  }
-
-  useFrame(({ clock }, delta) => {
-    if (!meshRef.current) return
-    const st = state.current
-
-    // 1. Resting state: enter/exit hysteresis check (< 1.75 enter, > 3.0 exit)
-    if (!st.isAirborne) {
-      const catPos = usePortfolioStore.getState().catCurrentPos
-      if (!catPos) return
-      const dx = catPos[0] - st.currentPos.x
-      const dz = catPos[2] - st.currentPos.z
-      const distSq = dx * dx + dz * dz
-
-      if (distSq < 3.06) {
-        if (!st.hasInteracted) {
-          st.hasInteracted = true
-          kickLeaf(1.0)
-        }
-      } else if (distSq > 9.0) {
-        // Cat walked away: reset so leaf can be kicked again on return
-        st.hasInteracted = false
-      }
-      return // Resting leaves do not dirty matrixWorld or run physics!
-    }
-
-    // 2. Airborne physics simulation
-    const t = clock.getElapsedTime()
-    st.vel.y -= 4.5 * delta // gentle floating gravity
-    st.vel.x *= 0.95 // air resistance
-    st.vel.z *= 0.95
-
-    // Sinusoidal leaf flutter in autumn breeze
-    const flutterX = Math.sin(t * 11 + st.flutterSeed) * 0.85 * delta
-    const flutterZ = Math.cos(t * 9 + st.flutterSeed) * 0.65 * delta
-    st.vel.x += flutterX
-    st.vel.z += flutterZ
-
-    st.currentPos.addScaledVector(st.vel, delta)
-
-    // Dynamic 3D spin
-    st.rot.x += st.rotVel.x * delta
-    st.rot.y += st.rotVel.y * delta
-    st.rot.z += st.rotVel.z * delta
-
-    // Ground collision & settling
-    if (st.currentPos.y <= st.baseY) {
-      st.currentPos.y = st.baseY
-      st.vel.set(0, 0, 0)
-      st.rotVel.set(0, 0, 0)
-      // Lay flat on ground with newly acquired rotation
-      st.rot.x = -Math.PI / 2
-      st.rot.y = 0
-      st.isAirborne = false
-    }
-
-    meshRef.current.position.copy(st.currentPos)
-    meshRef.current.rotation.copy(st.rot)
-  })
-
-  return (
-    <mesh
-      ref={meshRef}
-      position={initialPos}
-      rotation={initialRot}
-      scale={[initialScale, initialScale, initialScale]}
-    >
-      {/* Scaled up from 0.42 to 1.38 so leaves are vividly noticeable from isometric view */}
-      <planeGeometry args={[1.38, 1.38]} />
-      <meshBasicMaterial
-        map={texture}
-        transparent
-        alphaTest={0.04}
-        depthWrite={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  )
-}
-
-// -------------------------------------------------------------
-// Interactive Autumn Leaves Layer
+// Interactive Autumn Leaves Layer (1 shared geometry, 3 materials, 1 unified useFrame)
 // -------------------------------------------------------------
 export const InteractiveLeaves = () => {
   const textures = useMemo(() => createInteractiveLeafTextures(), [])
+  const sharedGeometry = useMemo(() => new THREE.PlaneGeometry(1.38, 1.38), [])
+  const sharedMaterials = useMemo(
+    () =>
+      textures.map(
+        (tex) =>
+          new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            alphaTest: 0.04,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+      ),
+    [textures]
+  )
+
+  const meshRefs = useRef([])
+  const statesRef = useRef([])
 
   // Generate dynamic golden leaves distributed along campfire glade & trails
   const leaves = useMemo(() => {
@@ -433,18 +343,104 @@ export const InteractiveLeaves = () => {
       }
     })
 
+    statesRef.current = list.map((leaf) => ({
+      currentPos: new THREE.Vector3(...leaf.initialPos),
+      baseY: leaf.initialPos[1],
+      vel: new THREE.Vector3(0, 0, 0),
+      rot: new THREE.Euler(...leaf.initialRot),
+      rotVel: new THREE.Vector3(0, 0, 0),
+      isAirborne: false,
+      flutterSeed: Math.random() * 100,
+      hasInteracted: false,
+    }))
+
     return list
   }, [textures])
+
+  useFrame(({ clock }, delta) => {
+    const px = catLivePos[0]
+    const pz = catLivePos[2]
+    const t = clock.getElapsedTime()
+    const states = statesRef.current
+
+    for (let i = 0; i < states.length; i++) {
+      const st = states[i]
+      const mesh = meshRefs.current[i]
+      if (!mesh) continue
+
+      if (!st.isAirborne) {
+        const dx = px - st.currentPos.x
+        const dz = pz - st.currentPos.z
+        // Fast AABB rejection before squared distance
+        if (Math.abs(dx) > 3.2 || Math.abs(dz) > 3.2) {
+          if (st.hasInteracted && dx * dx + dz * dz > 9.0) {
+            st.hasInteracted = false
+          }
+          continue
+        }
+
+        const distSq = dx * dx + dz * dz
+        if (distSq < 3.06) {
+          if (!st.hasInteracted) {
+            st.hasInteracted = true
+            st.isAirborne = true
+            st.vel.set(
+              (Math.random() - 0.5) * 2.2,
+              2.2 + Math.random() * 1.4,
+              (Math.random() - 0.5) * 2.2
+            )
+            st.rotVel.set(
+              (Math.random() - 0.5) * 7.5,
+              (Math.random() - 0.5) * 8.0,
+              (Math.random() - 0.5) * 7.5
+            )
+            playLeafRustleSound()
+          }
+        } else if (distSq > 9.0) {
+          st.hasInteracted = false
+        }
+        continue
+      }
+
+      // Airborne physics simulation
+      st.vel.y -= 4.5 * delta
+      st.vel.x *= 0.95
+      st.vel.z *= 0.95
+
+      st.vel.x += Math.sin(t * 11 + st.flutterSeed) * 0.85 * delta
+      st.vel.z += Math.cos(t * 9 + st.flutterSeed) * 0.65 * delta
+
+      st.currentPos.addScaledVector(st.vel, delta)
+
+      st.rot.x += st.rotVel.x * delta
+      st.rot.y += st.rotVel.y * delta
+      st.rot.z += st.rotVel.z * delta
+
+      if (st.currentPos.y <= st.baseY) {
+        st.currentPos.y = st.baseY
+        st.vel.set(0, 0, 0)
+        st.rotVel.set(0, 0, 0)
+        st.rot.x = -Math.PI / 2
+        st.rot.y = 0
+        st.isAirborne = false
+      }
+
+      mesh.position.copy(st.currentPos)
+      mesh.rotation.copy(st.rot)
+    }
+  })
 
   return (
     <group>
       {leaves.map((leaf, idx) => (
-        <SingleLeaf
+        <mesh
           key={idx}
-          initialPos={leaf.initialPos}
-          initialRot={leaf.initialRot}
-          initialScale={leaf.initialScale}
-          texture={textures[leaf.textureIndex]}
+          ref={(el) => (meshRefs.current[idx] = el)}
+          position={leaf.initialPos}
+          rotation={leaf.initialRot}
+          scale={[leaf.initialScale, leaf.initialScale, leaf.initialScale]}
+          geometry={sharedGeometry}
+          material={sharedMaterials[leaf.textureIndex]}
         />
       ))}
     </group>

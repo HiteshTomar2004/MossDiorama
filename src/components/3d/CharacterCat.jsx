@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
 import * as THREE from 'three'
 
 import { TREE_OBSTACLES } from './obstacleData'
@@ -13,6 +13,7 @@ import {
   BRIDGE_WAYPOINTS,
 } from './mapConfig'
 import { sfx } from '../../utils/sfxPlayer'
+import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────────
 // Charming 2D Animated Black Traveler Cat (Jiji / Wayfinder Companion)
@@ -29,6 +30,8 @@ const LANDMARK_OBSTACLES = [
   { x: -100, z: 80, r: 2.2 },   // Whispering Well stone rim
   { x: 86, z: 88, r: 4.8 },     // Traveler's Cabin foundation
   { x: 101.5, z: -77.0, r: 8.8 }, // Mountain Lake water body (keeps cat on shoreline)
+  { x: 106.5, z: -86.0, r: 2.4 }, // Susanoo guardian stance by lake
+  { x: 4.4, z: 6.6, r: 1.25 },  // 2D Quick View notice signboard post
 ]
 
 export const CharacterCat = () => {
@@ -42,59 +45,27 @@ export const CharacterCat = () => {
   const waypointsRef = useRef([])
   const activeTargetPosRef = useRef(null)
 
-  // Preload all 2D sprite frames (4-direction quadrupedal trot + 10s sit tail-wag)
-  const loader = useMemo(() => new THREE.TextureLoader(), [])
-
-  const walkSideTextures = useMemo(() => {
-    return [0, 1, 2, 3].map((i) => {
-      const tex = loader.load(`/assets/cat/walk_side_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [loader])
-
-  const walkDownTextures = useMemo(() => {
-    return [0, 1, 2, 3].map((i) => {
-      const tex = loader.load(`/assets/cat/walk_down_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [loader])
-
-  const walkUpTextures = useMemo(() => {
-    return [0, 1, 2, 3].map((i) => {
-      const tex = loader.load(`/assets/cat/walk_up_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [loader])
-
-  const idleTextures = useMemo(() => {
-    return [0, 1, 2, 3].map((i) => {
-      const tex = loader.load(`/assets/cat/idle_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [loader])
-
-  const sitTextures = useMemo(() => {
-    // Exactly two frames: tail wagging up and down on the left (never going to the right)
-    return [0, 1].map((i) => {
-      const tex = loader.load(`/assets/cat/sit_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [loader])
+  // Retrieve preloaded 2D sprite frames from shared texture cache
+  const walkSideTextures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/cat/walk_side_${i}.webp`)),
+    []
+  )
+  const walkDownTextures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/cat/walk_down_${i}.webp`)),
+    []
+  )
+  const walkUpTextures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/cat/walk_up_${i}.webp`)),
+    []
+  )
+  const idleTextures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/cat/idle_${i}.webp`)),
+    []
+  )
+  const sitTextures = useMemo(
+    () => [0, 1].map((i) => getCachedTexture(`/assets/cat/sit_${i}.webp`)),
+    []
+  )
 
   const catTarget = usePortfolioStore((s) => s.catTarget)
   const setCatTarget = usePortfolioStore((s) => s.setCatTarget)
@@ -359,9 +330,14 @@ export const CharacterCat = () => {
       }
     }
 
-    // Free open meadow exploration bounds
-    pos.x = THREE.MathUtils.clamp(pos.x, -165, 165)
-    pos.z = THREE.MathUtils.clamp(pos.z, -165, 165)
+    // Circular meadow exploration perimeter so the cat can walk right up close to the thunderclouds
+    const maxPlayRadius = 141
+    const radialDist = Math.hypot(pos.x, pos.z)
+    if (radialDist > maxPlayRadius) {
+      const clampRatio = maxPlayRadius / radialDist
+      pos.x *= clampRatio
+      pos.z *= clampRatio
+    }
 
     // Re-evaluate footbridge position after movement
     const postBdx = pos.x - 30.0
@@ -419,19 +395,25 @@ export const CharacterCat = () => {
 
     catRef.current.position.copy(pos)
 
-    // Only broadcast to Zustand store when position actually changes
+    // Update zero-allocation live position for 60fps 3D readers
+    catLivePos[0] = pos.x
+    catLivePos[1] = pos.y
+    catLivePos[2] = pos.z
+
+    const wasMoving = usePortfolioStore.getState().catIsMoving
+    if (wasMoving !== moving) {
+      usePortfolioStore.setState({ catIsMoving: moving })
+      setIsMoving(moving)
+    }
+
+    // Throttle React HUD state broadcasts (~7-9 Hz while moving + exact sync on stop)
     const lastPos = lastBroadcastPosRef.current
     const dpx = pos.x - lastPos[0]
     const dpy = pos.y - lastPos[1]
     const dpz = pos.z - lastPos[2]
-    if (moving || (dpx * dpx + dpy * dpy + dpz * dpz > 0.0001)) {
+    if ((dpx * dpx + dpy * dpy + dpz * dpz >= 0.20) || (wasMoving && !moving)) {
       lastBroadcastPosRef.current = [pos.x, pos.y, pos.z]
       setCatCurrentPos(lastBroadcastPosRef.current)
-    }
-
-    if (usePortfolioStore.getState().catIsMoving !== moving) {
-      usePortfolioStore.setState({ catIsMoving: moving })
-      setIsMoving(moving)
     }
 
     // --- 2D FLIPBOOK ANIMATION & DYNAMICS ---
@@ -522,7 +504,6 @@ export const CharacterCat = () => {
 
     if (matRef.current && targetTexture && matRef.current.map !== targetTexture) {
       matRef.current.map = targetTexture
-      matRef.current.needsUpdate = true
     }
 
     if (spriteMeshRef.current) {
@@ -549,7 +530,6 @@ export const CharacterCat = () => {
             <ringGeometry args={[0.3, 0.45, 24]} />
             <meshBasicMaterial color="#a7f3d0" transparent opacity={0.65} />
           </mesh>
-          <pointLight color="#a7f3d0" intensity={1.2} distance={2.5} />
         </group>
       )}
 

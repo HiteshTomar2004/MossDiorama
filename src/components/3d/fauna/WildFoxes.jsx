@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../../store/usePortfolioStore'
+import { catLivePos } from '../../../store/usePortfolioStore'
 
 /**
  * WildFoxes
@@ -32,7 +32,7 @@ export const WildFoxes = () => {
   // 1. Preload sleeping and sitting fox textures (cache-busted v=9)
   const sleepTextures = useMemo(() => {
     return [0, 1].map((i) => {
-      const tex = loader.load(`/assets/fauna/fox_sleep_${i}.png?v=9`)
+      const tex = loader.load(`/assets/fauna/fox_sleep_${i}.webp`)
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter
@@ -42,7 +42,7 @@ export const WildFoxes = () => {
 
   const sitTextures = useMemo(() => {
     return [0, 1].map((i) => {
-      const tex = loader.load(`/assets/fauna/fox_sit_${i}.png?v=9`)
+      const tex = loader.load(`/assets/fauna/fox_sit_${i}.webp`)
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter
@@ -61,11 +61,13 @@ export const WildFoxes = () => {
     }))
   )
 
-  useFrame((_, delta) => {
-    const time = performance.now() * 0.001
-    const catPos = usePortfolioStore.getState().catCurrentPos
+  useFrame(({ clock }, delta) => {
+    const time = clock.getElapsedTime()
+    const px = catLivePos[0]
+    const pz = catLivePos[2]
 
     FOX_SPAWNS.forEach((spawn, idx) => {
+      if (Math.abs(px - spawn.pos[0]) > 55 || Math.abs(pz - spawn.pos[2]) > 55) return
       const mesh = meshRefs.current[idx]
       const mat = matRefs.current[idx]
       const st = stateRefs.current[idx]
@@ -78,19 +80,15 @@ export const WildFoxes = () => {
           st.timer = 0
           st.frame = (st.frame + 1) % 2
           mat.map = sleepTextures[st.frame]
-          mat.needsUpdate = true
         }
         // Subtle chest expansion bob
         const breath = 1.0 + Math.sin(time * 2.0 + idx) * 0.03
         mesh.scale.set(spawn.scale * 1.25 * breath, spawn.scale * 0.95 * breath, 1)
       } else {
         // Sitting Fox: Watch player cat if close
-        let isCatClose = false
-        if (catPos) {
-          const dx = catPos[0] - spawn.pos[0]
-          const dz = catPos[2] - spawn.pos[2]
-          isCatClose = dx * dx + dz * dz < 42.0 // Within 6.5 units
-        }
+        const dx = px - spawn.pos[0]
+        const dz = pz - spawn.pos[2]
+        const isCatClose = dx * dx + dz * dz < 42.0 // Within 6.5 units
 
         if (isCatClose) {
           // Alert head-tilt tracking cat
@@ -112,7 +110,6 @@ export const WildFoxes = () => {
 
         if (mat.map !== sitTextures[st.frame]) {
           mat.map = sitTextures[st.frame]
-          mat.needsUpdate = true
         }
         mesh.scale.set(spawn.scale * 1.05, spawn.scale * 1.15, 1)
       }

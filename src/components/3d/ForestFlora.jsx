@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { CLEARINGS, RIVER_POINTS, distToPolyline } from './mapConfig'
 import { TREE_OBSTACLES } from './obstacleData'
+import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────────
 // GPU Billboarding Shader Material
@@ -38,13 +39,7 @@ function createBillboardMaterial(texture) {
 }
 
 function loadPropTex(url) {
-  const loader = new THREE.TextureLoader()
-  const tex = loader.load(url)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.magFilter = THREE.LinearFilter
-  tex.minFilter = THREE.LinearMipmapLinearFilter
-  tex.generateMipmaps = true
-  return tex
+  return getCachedTexture(url)
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -135,32 +130,35 @@ function createFallenStickTexture() {
   return tex
 }
 
-// ─────────────────────────────────────────────────────────────────
-// Helper Component: Instanced Billboard Layer (True THREE.InstancedMesh)
-// ─────────────────────────────────────────────────────────────────
-const InstancedBillboardLayer = ({ texture, items, quadSize = [2.2, 2.5], yOffset = 0 }) => {
+function splitFloraQuadrants(items) {
+  const buckets = [[], [], [], []]
+  items.forEach((item) => {
+    buckets[(item.x >= 0 ? 1 : 0) + (item.z >= 0 ? 2 : 0)].push(item)
+  })
+  return buckets
+}
+
+const FloraQuadrantChunk = ({ geometry, material, items, isGround = false, yOffset = 0 }) => {
   const meshRef = useRef()
 
-  const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(quadSize[0], quadSize[1])
-    geo.translate(0, quadSize[1] * 0.48, 0)
-    return geo
-  }, [quadSize])
-
-  const material = useMemo(() => createBillboardMaterial(texture), [texture])
-
-  useEffect(() => {
-    if (!meshRef.current || items.length === 0) return
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh || items.length === 0) return
     const dummy = new THREE.Object3D()
     items.forEach((item, idx) => {
-      const { x, z, scale = 1.0, y = yOffset } = item
-      dummy.position.set(x, y, z)
+      const { x, z, rot = 0, scale = 1.0, y = yOffset } = item
+      dummy.position.set(x, isGround ? 0.03 : y, z)
+      dummy.rotation.set(0, isGround ? rot : 0, 0)
       dummy.scale.set(scale, scale, scale)
       dummy.updateMatrix()
-      meshRef.current.setMatrixAt(idx, dummy.matrix)
+      mesh.setMatrixAt(idx, dummy.matrix)
     })
-    meshRef.current.instanceMatrix.needsUpdate = true
-  }, [items, yOffset])
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+    if (mesh.boundingSphere) {
+      mesh.boundingSphere.radius += 5
+    }
+  }, [items, isGround, yOffset])
 
   if (items.length === 0) return null
 
@@ -168,8 +166,37 @@ const InstancedBillboardLayer = ({ texture, items, quadSize = [2.2, 2.5], yOffse
     <instancedMesh
       ref={meshRef}
       args={[geometry, material, items.length]}
-      frustumCulled={false}
     />
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Helper Component: Instanced Billboard Layer (Frustum-Culled Quadrants)
+// ─────────────────────────────────────────────────────────────────
+const InstancedBillboardLayer = ({ texture, items, quadSize = [2.2, 2.5], yOffset = 0 }) => {
+  const geometry = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(quadSize[0], quadSize[1])
+    geo.translate(0, quadSize[1] * 0.48, 0)
+    return geo
+  }, [quadSize])
+
+  const material = useMemo(() => createBillboardMaterial(texture), [texture])
+  const quadrants = useMemo(() => splitFloraQuadrants(items), [items])
+
+  if (items.length === 0) return null
+
+  return (
+    <group>
+      {quadrants.map((qItems, qIdx) => (
+        <FloraQuadrantChunk
+          key={qIdx}
+          geometry={geometry}
+          material={material}
+          items={qItems}
+          yOffset={yOffset}
+        />
+      ))}
+    </group>
   )
 }
 
@@ -177,8 +204,6 @@ const InstancedBillboardLayer = ({ texture, items, quadSize = [2.2, 2.5], yOffse
 // Helper Component: Flat Ground Quads (e.g. Fallen Sticks)
 // ─────────────────────────────────────────────────────────────────
 const InstancedGroundQuadLayer = ({ texture, items, quadSize = [2.2, 2.2] }) => {
-  const meshRef = useRef()
-
   const geometry = useMemo(() => {
     const geo = new THREE.PlaneGeometry(quadSize[0], quadSize[1])
     geo.rotateX(-Math.PI / 2)
@@ -195,28 +220,22 @@ const InstancedGroundQuadLayer = ({ texture, items, quadSize = [2.2, 2.2] }) => 
     })
   }, [texture])
 
-  useEffect(() => {
-    if (!meshRef.current || items.length === 0) return
-    const dummy = new THREE.Object3D()
-    items.forEach((item, idx) => {
-      const { x, z, rot = 0, scale = 1.0 } = item
-      dummy.position.set(x, 0.03, z)
-      dummy.rotation.set(0, rot, 0)
-      dummy.scale.set(scale, scale, scale)
-      dummy.updateMatrix()
-      meshRef.current.setMatrixAt(idx, dummy.matrix)
-    })
-    meshRef.current.instanceMatrix.needsUpdate = true
-  }, [items])
+  const quadrants = useMemo(() => splitFloraQuadrants(items), [items])
 
   if (items.length === 0) return null
 
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[geometry, material, items.length]}
-      frustumCulled={false}
-    />
+    <group>
+      {quadrants.map((qItems, qIdx) => (
+        <FloraQuadrantChunk
+          key={qIdx}
+          geometry={geometry}
+          material={material}
+          items={qItems}
+          isGround
+        />
+      ))}
+    </group>
   )
 }
 
@@ -226,39 +245,39 @@ const InstancedGroundQuadLayer = ({ texture, items, quadSize = [2.2, 2.2] }) => 
 // ─────────────────────────────────────────────────────────────────
 const FLORA_SPRITE_DEFS = [
   // Red Flowers
-  { key: 'redBell', url: '/assets/props/flower_red_bell.png', size: [2.2, 2.5] },
-  { key: 'redBellPair', url: '/assets/props/flower_red_bell_pair.png', size: [2.6, 2.8] },
-  { key: 'redPoppy', url: '/assets/props/flower_red_poppy.png', size: [2.4, 2.6] },
-  { key: 'redCluster', url: '/assets/props/flower_red_cluster.png', size: [2.8, 2.8] },
+  { key: 'redBell', url: '/assets/props/flower_red_bell.webp', size: [2.2, 2.5] },
+  { key: 'redBellPair', url: '/assets/props/flower_red_bell_pair.webp', size: [2.6, 2.8] },
+  { key: 'redPoppy', url: '/assets/props/flower_red_poppy.webp', size: [2.4, 2.6] },
+  { key: 'redCluster', url: '/assets/props/flower_red_cluster.webp', size: [2.8, 2.8] },
 
   // Yellow Flowers
-  { key: 'yellowBell', url: '/assets/props/flower_yellow_bell.png', size: [2.2, 2.5] },
-  { key: 'yellowBellPair', url: '/assets/props/flower_yellow_bell_pair.png', size: [2.6, 2.8] },
-  { key: 'yellowPoppy', url: '/assets/props/flower_yellow_poppy.png', size: [2.4, 2.6] },
-  { key: 'yellowCluster', url: '/assets/props/flower_yellow_cluster.png', size: [2.8, 2.8] },
+  { key: 'yellowBell', url: '/assets/props/flower_yellow_bell.webp', size: [2.2, 2.5] },
+  { key: 'yellowBellPair', url: '/assets/props/flower_yellow_bell_pair.webp', size: [2.6, 2.8] },
+  { key: 'yellowPoppy', url: '/assets/props/flower_yellow_poppy.webp', size: [2.4, 2.6] },
+  { key: 'yellowCluster', url: '/assets/props/flower_yellow_cluster.webp', size: [2.8, 2.8] },
 
   // Wheat, Wild Grass, Reeds, Spires
-  { key: 'wheatStalks', url: '/assets/props/flower_wheat_stalks.png', size: [2.4, 2.8] },
-  { key: 'wildGrass', url: '/assets/props/flower_wild_grass.png', size: [2.5, 2.8] },
-  { key: 'tallReed', url: '/assets/props/flower_tall_reed.png', size: [2.2, 3.2] },
-  { key: 'goldenSpire', url: '/assets/props/flower_golden_spire.png', size: [2.6, 3.4] },
+  { key: 'wheatStalks', url: '/assets/props/flower_wheat_stalks.webp', size: [2.4, 2.8] },
+  { key: 'wildGrass', url: '/assets/props/flower_wild_grass.webp', size: [2.5, 2.8] },
+  { key: 'tallReed', url: '/assets/props/flower_tall_reed.webp', size: [2.2, 3.2] },
+  { key: 'goldenSpire', url: '/assets/props/flower_golden_spire.webp', size: [2.6, 3.4] },
 
   // Mushrooms & Fungi
-  { key: 'ringMushroom', url: '/assets/props/flower_ring_mushroom.png', size: [2.0, 2.0] },
-  { key: 'shroomTrio', url: '/assets/props/flower_shroom_trio.png', size: [2.4, 2.4] },
-  { key: 'whitePuff', url: '/assets/props/flower_white_puff.png', size: [2.4, 2.4] },
-  { key: 'fairyCluster', url: '/assets/props/flower_fairy_cluster.png', size: [2.8, 2.6] },
+  { key: 'ringMushroom', url: '/assets/props/flower_ring_mushroom.webp', size: [2.0, 2.0] },
+  { key: 'shroomTrio', url: '/assets/props/flower_shroom_trio.webp', size: [2.4, 2.4] },
+  { key: 'whitePuff', url: '/assets/props/flower_white_puff.webp', size: [2.4, 2.4] },
+  { key: 'fairyCluster', url: '/assets/props/flower_fairy_cluster.webp', size: [2.8, 2.6] },
 
   // Ancient Rocks, Snail Boulders & Monoliths
-  { key: 'snailBoulder', url: '/assets/props/rock_snail_boulder.png', size: [3.6, 3.2] },
-  { key: 'snailLarge', url: '/assets/props/rock_snail_large.png', size: [4.2, 3.4] },
-  { key: 'standingStone', url: '/assets/props/rock_standing_stone.png', size: [2.6, 5.2] },
-  { key: 'runePillar', url: '/assets/props/rock_rune_pillar.png', size: [2.2, 5.5] },
-  { key: 'tallObelisk', url: '/assets/props/rock_tall_obelisk.png', size: [2.2, 5.5] },
-  { key: 'mossBoulder', url: '/assets/props/rock_moss_boulder.png', size: [3.4, 2.2] },
-  { key: 'riverSlate', url: '/assets/props/rock_river_slate.png', size: [3.2, 2.0] },
-  { key: 'shelfBoulder', url: '/assets/props/rock_shelf_boulder.png', size: [3.2, 3.2] },
-  { key: 'paintedPebbles', url: '/assets/props/rock_painted_pebbles.png', size: [2.2, 1.6] },
+  { key: 'snailBoulder', url: '/assets/props/rock_snail_boulder.webp', size: [3.6, 3.2] },
+  { key: 'snailLarge', url: '/assets/props/rock_snail_large.webp', size: [4.2, 3.4] },
+  { key: 'standingStone', url: '/assets/props/rock_standing_stone.webp', size: [2.6, 5.2] },
+  { key: 'runePillar', url: '/assets/props/rock_rune_pillar.webp', size: [2.2, 5.5] },
+  { key: 'tallObelisk', url: '/assets/props/rock_tall_obelisk.webp', size: [2.2, 5.5] },
+  { key: 'mossBoulder', url: '/assets/props/rock_moss_boulder.webp', size: [3.4, 2.2] },
+  { key: 'riverSlate', url: '/assets/props/rock_river_slate.webp', size: [3.2, 2.0] },
+  { key: 'shelfBoulder', url: '/assets/props/rock_shelf_boulder.webp', size: [3.2, 3.2] },
+  { key: 'paintedPebbles', url: '/assets/props/rock_painted_pebbles.webp', size: [2.2, 1.6] },
 ]
 
 // ─────────────────────────────────────────────────────────────────

@@ -73,7 +73,7 @@ export const OverlayResume = () => {
               <ul className="mt-3 space-y-2 text-sm sm:text-base font-['Newsreader'] text-neutral-300 leading-relaxed">
                 {exp.highlights.map((point, pIdx) => (
                   <li key={pIdx} className="flex items-start space-x-2.5">
-                    <span className="text-[#d4a373] select-none text-xs mt-1">◈</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#d4a373]/80 select-none mt-2 shrink-0" aria-hidden="true" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -85,8 +85,7 @@ export const OverlayResume = () => {
 
       {/* Technical Skills */}
       <div className="space-y-4">
-        <div className="flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest text-[#d4a373]">
-          <span>◈</span>
+        <div className="text-xs font-['JetBrains_Mono'] uppercase tracking-widest text-[#d4a373]">
           <span>Technical Skills</span>
         </div>
 
@@ -157,7 +156,7 @@ export const OverlayResume = () => {
           <div className="p-5 rounded-2xl bg-[#15171b] border border-white/[0.06] space-y-3">
             {resumeData.achievements.map((item, idx) => (
               <div key={idx} className="flex items-start space-x-3 text-sm sm:text-base font-['Newsreader'] text-neutral-300 leading-relaxed">
-                <span className="text-[#d4a373] select-none mt-0.5 text-xs">◈</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#d4a373]/80 select-none mt-2 shrink-0" aria-hidden="true" />
                 <span>{item}</span>
               </div>
             ))}

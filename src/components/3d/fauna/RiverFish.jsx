@@ -27,7 +27,7 @@ export const RiverFish = () => {
   // 1. Preload 3-frame koi textures
   const textures = useMemo(() => {
     return [0, 1, 2].map((i) => {
-      const tex = loader.load(`/assets/fauna/fish_${i}.png?v=9`)
+      const tex = loader.load(`/assets/fauna/fish_${i}.webp`)
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter
@@ -37,7 +37,7 @@ export const RiverFish = () => {
 
   const blackTextures = useMemo(() => {
     return [0, 1, 2].map((i) => {
-      const tex = loader.load(`/assets/fauna/fish_black_${i}.png?v=1`)
+      const tex = loader.load(`/assets/fauna/fish_black_${i}.webp`)
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter

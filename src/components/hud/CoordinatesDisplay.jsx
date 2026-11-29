@@ -15,21 +15,21 @@ export const CoordinatesDisplay = ({ className = '' }) => {
 
   return (
     <div
-      className={`flex flex-col items-center gap-0.5 bg-black/85 border border-amber-fire/50 rounded-lg px-2.5 py-1.5 shadow-2xl backdrop-blur-md select-all font-mono text-xs ${className}`}
+      className={`flex flex-col items-center gap-0.5 bg-[#faf6ee]/92 border border-[#231f1b]/15 rounded-lg px-2.5 py-1.5 shadow-md backdrop-blur-md select-all font-['JetBrains_Mono'] text-xs text-[#231f1b] ${className}`}
       title="Live World Coordinates (Cat & Aim)"
     >
-      <div className="flex items-center gap-1.5 font-bold text-amber-glow">
-        <span className="text-amber-fire text-[10px]">🐾 Cat:</span>
+      <div className="flex items-center gap-1.5 font-semibold">
+        <span className="text-[#b85d28] text-[10px]">CAT</span>
         <span>X: {catX.toFixed(1)}</span>
-        <span className="text-white/25">|</span>
+        <span className="text-[#231f1b]/25">|</span>
         <span>Z: {catZ.toFixed(1)}</span>
       </div>
 
       {cursorWorldPos && (
-        <div className="flex items-center gap-1.5 text-[10px] text-spore-mint/90">
-          <span>🎯 Aim:</span>
+        <div className="flex items-center gap-1.5 text-[10px] text-[#5a5248]">
+          <span>AIM</span>
           <span>X: {cursorWorldPos[0].toFixed(1)}</span>
-          <span className="text-white/25">|</span>
+          <span className="text-[#231f1b]/25">|</span>
           <span>Z: {cursorWorldPos[1].toFixed(1)}</span>
         </div>
       )}

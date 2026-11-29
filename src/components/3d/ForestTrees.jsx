@@ -1,7 +1,7 @@
-import React, { useMemo, useRef, useEffect } from 'react'
+import React, { useMemo, useRef, useLayoutEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
 import { TREE_OBSTACLES } from './obstacleData'
 import {
   CLEARINGS,
@@ -9,6 +9,7 @@ import {
   distToPolyline,
 } from './mapConfig'
 import { sfx } from '../../utils/sfxPlayer'
+import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────────
 // Tree Wind & Cat Interaction Uniforms
@@ -612,33 +613,47 @@ function createWayfinderRoundBoulder() {
 // Tree & Boulder Definitions
 // ─────────────────────────────────────────────────────────────────
 const WAYFINDER_TREE_DEFS = [
-  { url: '/assets/trees/tree_orange_gouache.png', w: 7.6, h: 10.8 },
-  { url: '/assets/trees/tree_triangular_pine.png', w: 3.8, h: 12.0 },
-  { url: '/assets/trees/tree_tiered_conifer.png', w: 8.6, h: 10.6 },
-  { url: '/assets/trees/tree_golden_gouache.png', w: 7.6, h: 10.8 },
+  { url: '/assets/trees/tree_orange_gouache.webp', w: 7.6, h: 10.8 },
+  { url: '/assets/trees/tree_triangular_pine.webp', w: 3.8, h: 12.0 },
+  { url: '/assets/trees/tree_tiered_conifer.webp', w: 8.6, h: 10.6 },
+  { url: '/assets/trees/tree_golden_gouache.webp', w: 7.6, h: 10.8 },
 ]
 
 const WAYFINDER_BOULDER_DEFS = [
-  { url: '/assets/props/rock_standing_stone.png', w: 3.4, h: 6.2 },
-  { url: '/assets/props/rock_moss_boulder.png', w: 4.2, h: 3.5 },
+  { url: '/assets/props/rock_standing_stone.webp', w: 3.4, h: 6.2 },
+  { url: '/assets/props/rock_moss_boulder.webp', w: 4.2, h: 3.5 },
 ]
 
 // ─────────────────────────────────────────────────────────────────
-// GPU-Instanced Group Components
+// GPU-Instanced Group Components (4-quadrant hardware frustum culled)
 // ─────────────────────────────────────────────────────────────────
-const InstancedMeshGroup = ({ geometry, material, instances }) => {
+function splitByQuadrant(instances, getXY) {
+  const buckets = [[], [], [], []]
+  instances.forEach((inst) => {
+    const [x, z] = getXY(inst)
+    buckets[(x >= 0 ? 1 : 0) + (z >= 0 ? 2 : 0)].push(inst)
+  })
+  return buckets
+}
+
+const QuadrantMeshChunk = ({ geometry, material, instances }) => {
   const meshRef = useRef()
 
-  useEffect(() => {
-    if (!meshRef.current) return
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh || instances.length === 0) return
     const dummy = new THREE.Object3D()
     instances.forEach((inst, i) => {
       dummy.position.set(inst.pos[0], 0, inst.pos[1])
       dummy.scale.set(inst.scale, inst.scale, inst.scale)
       dummy.updateMatrix()
-      meshRef.current.setMatrixAt(i, dummy.matrix)
+      mesh.setMatrixAt(i, dummy.matrix)
     })
-    meshRef.current.instanceMatrix.needsUpdate = true
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+    if (mesh.boundingSphere) {
+      mesh.boundingSphere.radius += 16
+    }
   }, [instances])
 
   if (instances.length === 0) return null
@@ -647,15 +662,59 @@ const InstancedMeshGroup = ({ geometry, material, instances }) => {
     <instancedMesh
       ref={meshRef}
       args={[geometry, material, instances.length]}
-      frustumCulled={false}
+    />
+  )
+}
+
+const InstancedMeshGroup = ({ geometry, material, instances }) => {
+  const quadrants = useMemo(() => splitByQuadrant(instances, (i) => i.pos), [instances])
+  if (instances.length === 0) return null
+  return (
+    <group>
+      {quadrants.map((qItems, qIdx) => (
+        <QuadrantMeshChunk
+          key={qIdx}
+          geometry={geometry}
+          material={material}
+          instances={qItems}
+        />
+      ))}
+    </group>
+  )
+}
+
+const QuadrantShadowChunk = ({ geometry, material, instances }) => {
+  const meshRef = useRef()
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh || instances.length === 0) return
+    const dummy = new THREE.Object3D()
+    instances.forEach((inst, i) => {
+      dummy.position.set(inst.pos[0], 0.02, inst.pos[1])
+      dummy.scale.set(inst.scale, 1, inst.scale)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(i, dummy.matrix)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+    if (mesh.boundingSphere) {
+      mesh.boundingSphere.radius += 10
+    }
+  }, [instances])
+
+  if (instances.length === 0) return null
+
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, instances.length]}
     />
   )
 }
 
 // Diagonal Cast Shadows (As seen in media_1789155563623.jpg & media_1789155597530.png)
 const InstancedShadowGroup = ({ instances }) => {
-  const meshRef = useRef()
-
   const shadowGeo = useMemo(() => {
     // Elongated diagonal oval shadow geometry
     const geo = new THREE.PlaneGeometry(3.6, 7.2)
@@ -686,26 +745,21 @@ const InstancedShadowGroup = ({ instances }) => {
     })
   }, [])
 
-  useEffect(() => {
-    if (!meshRef.current) return
-    const dummy = new THREE.Object3D()
-    instances.forEach((inst, i) => {
-      dummy.position.set(inst.pos[0], 0.02, inst.pos[1])
-      dummy.scale.set(inst.scale, 1, inst.scale)
-      dummy.updateMatrix()
-      meshRef.current.setMatrixAt(i, dummy.matrix)
-    })
-    meshRef.current.instanceMatrix.needsUpdate = true
-  }, [instances])
+  const quadrants = useMemo(() => splitByQuadrant(instances, (i) => i.pos), [instances])
 
   if (instances.length === 0) return null
 
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[shadowGeo, shadowMat, instances.length]}
-      frustumCulled={false}
-    />
+    <group>
+      {quadrants.map((qItems, qIdx) => (
+        <QuadrantShadowChunk
+          key={qIdx}
+          geometry={shadowGeo}
+          material={shadowMat}
+          instances={qItems}
+        />
+      ))}
+    </group>
   )
 }
 
@@ -715,13 +769,8 @@ const InstancedShadowGroup = ({ instances }) => {
 export const ForestTrees = () => {
   // Pre-generate tree textures, geometries, materials using AI-generated transparent PNGs
   const { treeMaterials, treeGeometries } = useMemo(() => {
-    const loader = new THREE.TextureLoader()
     const mats = WAYFINDER_TREE_DEFS.map((d) => {
-      const tex = loader.load(d.url)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      tex.generateMipmaps = true
+      const tex = getCachedTexture(d.url)
       return createWobblyTreeBillboardMaterial(tex, treeUniforms)
     })
     const geos = WAYFINDER_TREE_DEFS.map((d) => {
@@ -732,15 +781,10 @@ export const ForestTrees = () => {
     return { treeMaterials: mats, treeGeometries: geos }
   }, [])
 
-  // Pre-generate boulder textures, geometries, materials using AI-generated transparent PNGs
+  // Pre-generate boulder textures, geometries, materials using preloaded transparent PNGs
   const { boulderMaterials, boulderGeometries } = useMemo(() => {
-    const loader = new THREE.TextureLoader()
     const mats = WAYFINDER_BOULDER_DEFS.map((d) => {
-      const tex = loader.load(d.url)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      tex.generateMipmaps = true
+      const tex = getCachedTexture(d.url)
       return createBillboardMaterial(tex)
     })
     const geos = WAYFINDER_BOULDER_DEFS.map((d) => {
@@ -910,38 +954,33 @@ export const ForestTrees = () => {
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime()
     treeUniforms.time.value = t
-    const state = usePortfolioStore.getState()
-    const pos = state.catCurrentPos
-    const isMoving = state.catIsMoving
+    const isMoving = usePortfolioStore.getState().catIsMoving
+    treeUniforms.catPos.value.set(catLivePos[0], catLivePos[1], catLivePos[2])
 
-    if (pos) {
-      treeUniforms.catPos.value.set(pos[0], pos[1], pos[2])
-
-      // When cat is actively walking and brushes through/near a tree: rustle ONCE on entry
-      if (isMoving) {
-        let insideTreeIdx = -1
-        for (let i = 0; i < allTreePositions.length; i++) {
-          const tr = allTreePositions[i]
-          const dx = pos[0] - tr.x
-          const dz = pos[2] - tr.z
-          // Fast bounding box check before distance calculation
-          if (Math.abs(dx) < 3.2 && Math.abs(dz) < 3.2) {
-            if (dx * dx + dz * dz < tr.r * tr.r) {
-              insideTreeIdx = i
-              break
-            }
+    // When cat is actively walking and brushes through/near a tree: rustle ONCE on entry
+    if (isMoving) {
+      let insideTreeIdx = -1
+      for (let i = 0; i < allTreePositions.length; i++) {
+        const tr = allTreePositions[i]
+        const dx = catLivePos[0] - tr.x
+        const dz = catLivePos[2] - tr.z
+        // Fast bounding box check before distance calculation
+        if (Math.abs(dx) < 3.2 && Math.abs(dz) < 3.2) {
+          if (dx * dx + dz * dz < tr.r * tr.r) {
+            insideTreeIdx = i
+            break
           }
         }
+      }
 
-        if (insideTreeIdx !== -1) {
-          if (brushedTreeIndexRef.current !== insideTreeIdx && t - lastTreeRustleTime.current > 0.8) {
-            brushedTreeIndexRef.current = insideTreeIdx
-            lastTreeRustleTime.current = t
-            sfx.playTreeRustle()
-          }
-        } else {
-          brushedTreeIndexRef.current = -1
+      if (insideTreeIdx !== -1) {
+        if (brushedTreeIndexRef.current !== insideTreeIdx && t - lastTreeRustleTime.current > 0.8) {
+          brushedTreeIndexRef.current = insideTreeIdx
+          lastTreeRustleTime.current = t
+          sfx.playTreeRustle()
         }
+      } else {
+        brushedTreeIndexRef.current = -1
       }
     }
   })

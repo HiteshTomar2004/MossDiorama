@@ -6,7 +6,7 @@ export const ParticlesSpores = () => {
     <group>
       {/* Wayfinder Floating White Dust Motes & Spores across entire 280x280 forest */}
       <Sparkles
-        count={90}
+        count={60}
         scale={[240, 24, 240]}
         position={[0, 8, 0]}
         size={2.8}
@@ -18,7 +18,7 @@ export const ParticlesSpores = () => {
 
       {/* Airborne Golden Autumn Leaf Flecks drifting through canopy */}
       <Sparkles
-        count={50}
+        count={35}
         scale={[220, 18, 220]}
         position={[0, 6, 0]}
         size={3.4}
@@ -30,7 +30,7 @@ export const ParticlesSpores = () => {
 
       {/* Glowing Mint Spore Flecks near clearings and paths */}
       <Sparkles
-        count={30}
+        count={20}
         scale={[180, 14, 180]}
         position={[0, 4, 0]}
         size={2.4}

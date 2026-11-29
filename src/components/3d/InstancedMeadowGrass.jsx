@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { catLivePos } from '../../store/usePortfolioStore'
 import { CLEARINGS, RIVER_POINTS, distToPolyline } from './mapConfig'
 
 // ----------------------------------------------------------------------
@@ -138,18 +138,30 @@ export const InstancedMeadowGrass = () => {
     return geo
   }, [])
 
-  // Generate lush grass patches across the realm (~2,300 patches)
-  const { instancedGeo, count } = useMemo(() => {
+  // Generate lush grass patches partitioned into 4x4 spatial cells for hardware frustum culling
+  const { cellGeos } = useMemo(() => {
     let seed = 42
     const prng = () => {
       seed = (seed * 9301 + 49297) % 233280
       return seed / 233280
     }
 
-    const off = []
-    const scl = []
+    const GRID = 4
+    const CELL_SIZE = 76
+    const HALF_SPAN = (GRID * CELL_SIZE) / 2 // 152
+    const cells = Array.from({ length: GRID * GRID }, () => ({
+      off: [],
+      scl: [],
+      minX: Infinity,
+      maxX: -Infinity,
+      minZ: Infinity,
+      maxZ: -Infinity,
+    }))
 
     const addGrass = (x, z) => {
+      // Skip grass hidden beyond the circular thundercloud perimeter
+      if (Math.hypot(x, z) > 144) return
+
       // Avoid river water and bridge with generous margin
       if (distToPolyline(x, z, RIVER_POINTS) < 7.5) return
       if (Math.hypot(x - 30, z - (-26.5)) < 9.5) return
@@ -164,8 +176,15 @@ export const InstancedMeadowGrass = () => {
       // Keep lake water surface crystal clear
       if (Math.hypot(x - 101.5, z - (-77.0)) < 13.0) return
 
-      off.push(x, 0.02, z)
-      scl.push(0.85 + prng() * 0.40)
+      const gxIdx = Math.max(0, Math.min(GRID - 1, Math.floor((x + HALF_SPAN) / CELL_SIZE)))
+      const gzIdx = Math.max(0, Math.min(GRID - 1, Math.floor((z + HALF_SPAN) / CELL_SIZE)))
+      const cell = cells[gzIdx * GRID + gxIdx]
+      cell.off.push(x, 0.02, z)
+      cell.scl.push(0.85 + prng() * 0.40)
+      if (x < cell.minX) cell.minX = x
+      if (x > cell.maxX) cell.maxX = x
+      if (z < cell.minZ) cell.minZ = z
+      if (z > cell.maxZ) cell.maxZ = z
     }
 
     // 1. Lush grass patches distributed across the paper meadow (~1,200 patches)
@@ -196,14 +215,22 @@ export const InstancedMeadowGrass = () => {
       }
     }
 
-    const igeo = new THREE.InstancedBufferGeometry()
-    igeo.copy(geometry)
-    igeo.setAttribute('instanceOffset', new THREE.InstancedBufferAttribute(new Float32Array(off), 3))
-    igeo.setAttribute('instanceScale', new THREE.InstancedBufferAttribute(new Float32Array(scl), 1))
-    igeo.instanceCount = off.length / 3
-    igeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 220)
+    const builtCells = []
+    cells.forEach((cell) => {
+      if (cell.off.length === 0) return
+      const igeo = new THREE.InstancedBufferGeometry()
+      igeo.copy(geometry)
+      igeo.setAttribute('instanceOffset', new THREE.InstancedBufferAttribute(new Float32Array(cell.off), 3))
+      igeo.setAttribute('instanceScale', new THREE.InstancedBufferAttribute(new Float32Array(cell.scl), 1))
+      igeo.instanceCount = cell.off.length / 3
+      const cx = (cell.minX + cell.maxX) * 0.5
+      const cz = (cell.minZ + cell.maxZ) * 0.5
+      const r = Math.hypot(cell.maxX - cx, cell.maxZ - cz) + 4.5
+      igeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0.8, cz), r)
+      builtCells.push(igeo)
+    })
 
-    return { instancedGeo: igeo, count: off.length / 3 }
+    return { cellGeos: builtCells }
   }, [geometry])
 
   const material = useMemo(() => {
@@ -216,19 +243,20 @@ export const InstancedMeadowGrass = () => {
   useFrame(({ clock }) => {
     if (material) {
       material.uniforms.time.value = clock.getElapsedTime()
-      const catPos = usePortfolioStore.getState().catCurrentPos
-      if (catPos) {
-        material.uniforms.catPos.value.set(catPos[0], catPos[1], catPos[2])
-      }
+      material.uniforms.catPos.value.set(catLivePos[0], catLivePos[1], catLivePos[2])
     }
   })
 
   return (
-    <mesh
-      ref={meshRef}
-      geometry={instancedGeo}
-      material={material}
-      frustumCulled={false}
-    />
+    <group>
+      {cellGeos.map((igeo, idx) => (
+        <mesh
+          key={idx}
+          ref={idx === 0 ? meshRef : undefined}
+          geometry={igeo}
+          material={material}
+        />
+      ))}
+    </group>
   )
 }

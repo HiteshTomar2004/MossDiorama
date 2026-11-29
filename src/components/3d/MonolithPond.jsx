@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Sparkles, Billboard } from '@react-three/drei'
 import * as THREE from 'three'
+import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────────
 // Authentic Wayfinder Watercolor Mountain Lake
@@ -344,33 +345,24 @@ const SimsPlumbob = () => {
 // Center: [101.5, 0, -77.0], Top: [91.5, 0, -77.0]
 // ─────────────────────────────────────────────────────────────────
 export const MonolithPond = ({ position = [101.5, 0, -77.0] }) => {
-  const loader = useMemo(() => new THREE.TextureLoader(), [])
-
-  // 1. Preload Authentic Storybook Rock Textures
+  // 1. Retrieve preloaded rock & koi textures from shared cache
   const rockTextures = useMemo(() => ({
-    mossBoulder: loader.load('/assets/props/rock_moss_boulder.png'),
-    riverSlate: loader.load('/assets/props/rock_river_slate.png'),
-    paintedPebbles: loader.load('/assets/props/rock_painted_pebbles.png'),
-    shelfBoulder: loader.load('/assets/props/rock_shelf_boulder.png'),
-    standingStone: loader.load('/assets/props/rock_standing_stone.png'),
-  }), [loader])
+    mossBoulder: getCachedTexture('/assets/props/rock_moss_boulder.webp'),
+    riverSlate: getCachedTexture('/assets/props/rock_river_slate.webp'),
+    paintedPebbles: getCachedTexture('/assets/props/rock_painted_pebbles.webp'),
+    shelfBoulder: getCachedTexture('/assets/props/rock_shelf_boulder.webp'),
+    standingStone: getCachedTexture('/assets/props/rock_standing_stone.webp'),
+  }), [])
 
-  // 2. Preload 3-Frame Koi Fish Textures (Kohaku & Black/Red Hi Utsuri)
-  const fishTextures = useMemo(() => [0, 1, 2].map((i) => {
-    const tex = loader.load(`/assets/fauna/fish_${i}.png?v=12`)
-    tex.colorSpace = THREE.SRGBColorSpace
-    tex.magFilter = THREE.LinearFilter
-    tex.minFilter = THREE.LinearMipmapLinearFilter
-    return tex
-  }), [loader])
+  const fishTextures = useMemo(
+    () => [0, 1, 2].map((i) => getCachedTexture(`/assets/fauna/fish_${i}.webp`)),
+    []
+  )
 
-  const blackFishTextures = useMemo(() => [0, 1, 2].map((i) => {
-    const tex = loader.load(`/assets/fauna/fish_black_${i}.png?v=1`)
-    tex.colorSpace = THREE.SRGBColorSpace
-    tex.magFilter = THREE.LinearFilter
-    tex.minFilter = THREE.LinearMipmapLinearFilter
-    return tex
-  }), [loader])
+  const blackFishTextures = useMemo(
+    () => [0, 1, 2].map((i) => getCachedTexture(`/assets/fauna/fish_black_${i}.webp`)),
+    []
+  )
 
   // 3. Concentric Polar Disc Geometry:
   // - Center at [0, 0, 0] (world [101.5, 0, -77.0])
@@ -497,7 +489,6 @@ export const MonolithPond = ({ position = [101.5, 0, -77.0] }) => {
         st.frame = (st.frame + 1) % 3
         if (mat) {
           mat.map = (cfg.variant === 'black_red' ? blackFishTextures : fishTextures)[st.frame]
-          mat.needsUpdate = true
         }
       }
 

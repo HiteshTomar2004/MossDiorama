@@ -4,12 +4,13 @@ import { usePortfolioStore } from '../../store/usePortfolioStore'
 import { CLEARINGS, RIVER_POINTS } from './mapConfig'
 
 // ----------------------------------------------------------------------
-// Authentic Wayfinder Pale Parchment Watercolor Ground Canvas (4096 x 4096)
+// Authentic Wayfinder Pale Parchment Watercolor Ground Canvas (2048 x 2048)
 // Soft chalky greyish-white watercolor paper wash, horizontal paper grain,
 // vibrant golden autumn leaf halo, clean riverbed, and ZERO PATHS!
 // ----------------------------------------------------------------------
 function createWayfinderTerrainTexture() {
-  const size = 4096
+  const size = 2048
+  const pxScale = size / 4096
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
@@ -58,8 +59,8 @@ function createWayfinderTerrainTexture() {
   for (let i = 0; i < 1600; i++) {
     const bx = prng() * size
     const by = prng() * size
-    const bLen = 80 + prng() * 260
-    const bHeight = 3 + prng() * 8
+    const bLen = (80 + prng() * 260) * pxScale
+    const bHeight = (3 + prng() * 8) * pxScale
     const isLight = prng() > 0.42
 
     ctx.fillStyle = isLight
@@ -98,13 +99,13 @@ function createWayfinderTerrainTexture() {
   }
 
   // Gentle soft watercolor paper moist wash under the water (keeps meadow clean with NO ugly mud band!)
-  drawSmoothPolyline(RIVER_POINTS, 'rgba(215, 205, 192, 0.40)', 128)
+  drawSmoothPolyline(RIVER_POINTS, 'rgba(215, 205, 192, 0.40)', 128 * pxScale)
   // Riverbed pebble tone directly underneath the water mesh
-  drawSmoothPolyline(RIVER_POINTS, '#8da8b8', 110)
+  drawSmoothPolyline(RIVER_POINTS, '#8da8b8', 110 * pxScale)
   // Deeper riverbed slate channel
-  drawSmoothPolyline(RIVER_POINTS, '#4a7082', 75)
+  drawSmoothPolyline(RIVER_POINTS, '#4a7082', 75 * pxScale)
   // Center deep channel
-  drawSmoothPolyline(RIVER_POINTS, '#2e5163', 45)
+  drawSmoothPolyline(RIVER_POINTS, '#2e5163', 45 * pxScale)
 
   // 4b. Watercolor Lakebed Basin under Mountain Lake [101.5, -77.0]
   // Matches exact riverbed watercolor depth and moist paper rim
@@ -135,7 +136,7 @@ function createWayfinderTerrainTexture() {
     ctx.save()
     ctx.translate(lx, ly)
     ctx.rotate(rot)
-    ctx.scale(scale, scale)
+    ctx.scale(scale * pxScale, scale * pxScale)
 
     // Soft drop shadow
     ctx.fillStyle = 'rgba(70, 60, 50, 0.22)'
@@ -272,8 +273,8 @@ function createWayfinderTerrainTexture() {
   for (let i = 0; i < 1800; i++) {
     const gx = prng() * size
     const gy = prng() * size
-    const gLen = 22 + prng() * 45
-    const gHeight = 2.5 + prng() * 3.5
+    const gLen = (22 + prng() * 45) * pxScale
+    const gHeight = (2.5 + prng() * 3.5) * pxScale
     const gAngle = (prng() - 0.5) * 0.12
 
     ctx.save()
@@ -288,9 +289,46 @@ function createWayfinderTerrainTexture() {
     ctx.restore()
   }
 
+  // 10. Cool Storm-Mist Vignette Ring beneath the perimeter thunderclouds + outer paper feather
+  const centerPx = size * 0.5
+  const innerMistR = (136 / WORLD_EXTENT) * size
+  const outerMistR = (182 / WORLD_EXTENT) * size
+  const stormGroundGrad = ctx.createRadialGradient(centerPx, centerPx, innerMistR, centerPx, centerPx, outerMistR)
+  stormGroundGrad.addColorStop(0.0, 'rgba(105, 114, 128, 0.0)')
+  stormGroundGrad.addColorStop(0.42, 'rgba(105, 114, 128, 0.22)')
+  stormGroundGrad.addColorStop(0.78, 'rgba(214, 212, 208, 0.72)')
+  stormGroundGrad.addColorStop(1.0, '#e6dfd1')
+  ctx.fillStyle = stormGroundGrad
+  ctx.fillRect(0, 0, size, size)
+
+  const edgeW = (32 / WORLD_EXTENT) * size
+  const fadeTop = ctx.createLinearGradient(0, 0, 0, edgeW)
+  fadeTop.addColorStop(0, '#e6dfd1')
+  fadeTop.addColorStop(1, 'rgba(230, 223, 209, 0)')
+  ctx.fillStyle = fadeTop
+  ctx.fillRect(0, 0, size, edgeW)
+
+  const fadeBot = ctx.createLinearGradient(0, size - edgeW, 0, size)
+  fadeBot.addColorStop(0, 'rgba(230, 223, 209, 0)')
+  fadeBot.addColorStop(1, '#e6dfd1')
+  ctx.fillStyle = fadeBot
+  ctx.fillRect(0, size - edgeW, size, edgeW)
+
+  const fadeLeft = ctx.createLinearGradient(0, 0, edgeW, 0)
+  fadeLeft.addColorStop(0, '#e6dfd1')
+  fadeLeft.addColorStop(1, 'rgba(230, 223, 209, 0)')
+  ctx.fillStyle = fadeLeft
+  ctx.fillRect(0, 0, edgeW, size)
+
+  const fadeRight = ctx.createLinearGradient(size - edgeW, 0, size, 0)
+  fadeRight.addColorStop(0, 'rgba(230, 223, 209, 0)')
+  fadeRight.addColorStop(1, '#e6dfd1')
+  ctx.fillStyle = fadeRight
+  ctx.fillRect(size - edgeW, 0, edgeW, size)
+
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 8
+  tex.anisotropy = 4
   return tex
 }
 
@@ -357,15 +395,13 @@ export const EnvironmentTerrain = () => {
   }
 
   const handlePointerMove = (e) => {
+    if (!isLmbDownRef.current) return
     if (usePortfolioStore.getState().activeOverlay) {
       isLmbDownRef.current = false
       isSteeringRef.current = false
       return
     }
-    usePortfolioStore.getState().setCursorWorldPos([e.point.x, e.point.z])
-    if (isLmbDownRef.current) {
-      updateSteerTarget(e.point)
-    }
+    updateSteerTarget(e.point)
   }
 
   const handlePointerUp = (e) => {

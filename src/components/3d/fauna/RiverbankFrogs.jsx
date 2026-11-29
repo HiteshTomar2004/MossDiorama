@@ -28,7 +28,7 @@ export const RiverbankFrogs = () => {
   // 1. Preload frog sprite textures (cache-busted v=9)
   const textures = useMemo(() => {
     return [0, 1, 2].map((i) => {
-      const tex = loader.load(`/assets/fauna/frog_${i}.png?v=9`)
+      const tex = loader.load(`/assets/fauna/frog_${i}.webp`)
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter

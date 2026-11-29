@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Billboard, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { SleepingCatRugSprite } from './Sprites2D'
+import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────
 // Dynamic Animated Cartoon Flames (Wayfinder Storybook Fire)
@@ -18,16 +19,10 @@ const DynamicCartoonFlames = () => {
   const lightRef = useRef()
 
   // Preload 6 clean hand-painted cartoon flame frames
-  const flameTextures = useMemo(() => {
-    const loader = new THREE.TextureLoader()
-    return [0, 1, 2, 3, 4, 5].map((i) => {
-      const tex = loader.load(`/assets/props/fire_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [])
+  const flameTextures = useMemo(
+    () => [0, 1, 2, 3, 4, 5].map((i) => getCachedTexture(`/assets/props/fire_${i}.webp`)),
+    []
+  )
 
   // 1. River Stone Hearth Ring (12 3D low-poly rocks)
   const stones = useMemo(() => {
@@ -102,17 +97,14 @@ const DynamicCartoonFlames = () => {
 
     if (frontFlameRef.current && frontFlameRef.current.material.map !== currentTex) {
       frontFlameRef.current.material.map = currentTex
-      frontFlameRef.current.material.needsUpdate = true
     }
 
     if (crossFlameRef.current && crossFlameRef.current.material.map !== currentTex) {
       crossFlameRef.current.material.map = currentTex
-      crossFlameRef.current.material.needsUpdate = true
     }
 
     if (coreFlameRef.current && coreFlameRef.current.material.map !== currentTex) {
       coreFlameRef.current.material.map = currentTex
-      coreFlameRef.current.material.needsUpdate = true
     }
 
     // Dynamic stretching / licking animation
@@ -246,31 +238,10 @@ const DynamicCartoonFlames = () => {
 // Hand-painted 2D cartoon gouache style matching Wayfinder.
 // ─────────────────────────────────────────────────────────────
 const CampsiteProps = () => {
-  const loader = useMemo(() => new THREE.TextureLoader(), [])
-
-  const crateTex = useMemo(() => {
-    const t = loader.load('/assets/props/prop_travel_crate.png')
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [loader])
-
-  const barrelTex = useMemo(() => {
-    const t = loader.load('/assets/props/prop_timber_barrel.png')
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [loader])
-
-  const bucketTex = useMemo(() => {
-    const t = loader.load('/assets/props/prop_water_bucket.png')
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [loader])
-
-  const kettleTex = useMemo(() => {
-    const t = loader.load('/assets/props/prop_iron_kettle.png')
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [loader])
+  const crateTex = useMemo(() => getCachedTexture('/assets/props/prop_travel_crate.webp'), [])
+  const barrelTex = useMemo(() => getCachedTexture('/assets/props/prop_timber_barrel.webp'), [])
+  const bucketTex = useMemo(() => getCachedTexture('/assets/props/prop_water_bucket.webp'), [])
+  const kettleTex = useMemo(() => getCachedTexture('/assets/props/prop_iron_kettle.webp'), [])
 
   return (
     <group name="upgraded-campsite-props">

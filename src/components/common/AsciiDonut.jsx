@@ -2,16 +2,17 @@ import React, { useEffect, useRef } from 'react'
 
 /**
  * AsciiDonut Component
- * Renders Andy Sloane's legendary 3D rotating ASCII donut (donut.c)
- * Optimized for 30fps animation directly updating a <pre> element
- * with minimal CPU footprint and zero React re-renders.
+ * Renders Andy Sloane's 3D rotating ASCII donut (donut.c)
+ * Optimized for ~30 FPS directly updating a <pre> element with zero React re-renders.
+ * Automatically softens (blurs & dims) when scrolling past the hero so long-form
+ * reading sections like Experience remain clean and legible.
  */
 export const AsciiDonut = ({ isLight = false }) => {
+  const wrapRef = useRef(null)
   const preRef = useRef(null)
   const mouseRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
 
   useEffect(() => {
-    // 130 columns x 52 rows provides high-density ASCII shading that frames the middle section
     const cols = 130
     const rows = 52
     const b = new Array(cols * rows)
@@ -22,32 +23,51 @@ export const AsciiDonut = ({ isLight = false }) => {
     let B = 0.5
     let animationFrameId
     let lastTime = 0
-    const frameInterval = 1000 / 30 // ~30 FPS for authentic retro terminal feel & low CPU
+    const frameInterval = 1000 / 30
 
-    // Mouse movement listener for subtle 3D interactive parallax tilt
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     const handleMouseMove = (e) => {
+      if (reducedMotion) return
       const normX = (e.clientX / window.innerWidth) * 2 - 1
       const normY = (e.clientY / window.innerHeight) * 2 - 1
       mouseRef.current.targetX = normX * 0.4
       mouseRef.current.targetY = normY * 0.4
     }
 
+    const updateScrollBackdrop = () => {
+      if (!wrapRef.current) return
+      const y = window.scrollY || 0
+      // Full crisp presence on hero (0-140px), gently softens & blurs slightly from 140px -> 560px
+      // while remaining clearly visible behind reading sections
+      const t = Math.min(1, Math.max(0, (y - 140) / 420))
+      const blurPx = (t * 1.5).toFixed(2)
+      const opacity = (1 - t * 0.42).toFixed(3)
+      wrapRef.current.style.filter = t > 0.01 ? `blur(${blurPx}px)` : 'none'
+      wrapRef.current.style.opacity = opacity
+    }
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true })
+    window.addEventListener('scroll', updateScrollBackdrop, { passive: true })
+    updateScrollBackdrop()
 
     const renderFrame = (time) => {
-      animationFrameId = requestAnimationFrame(renderFrame)
+      if (!reducedMotion) {
+        animationFrameId = requestAnimationFrame(renderFrame)
+      }
 
-      // Throttle to target FPS
-      if (time - lastTime < frameInterval) return
+      if (time - lastTime < frameInterval && !reducedMotion) return
       lastTime = time
 
-      // Smooth mouse interpolation
       mouseRef.current.x += (mouseRef.current.targetX - mouseRef.current.x) * 0.05
       mouseRef.current.y += (mouseRef.current.targetY - mouseRef.current.y) * 0.05
 
-      // Continuous serene rotation
-      A += 0.035
-      B += 0.018
+      if (!reducedMotion) {
+        A += 0.035
+        B += 0.018
+      }
 
       const curA = A + mouseRef.current.y
       const curB = B + mouseRef.current.x
@@ -60,11 +80,9 @@ export const AsciiDonut = ({ isLight = false }) => {
 
       const xOffset = cols / 2
       const yOffset = rows / 2
-      // Fill the frame to match the full width and height of the middle hero section
-      const xMult = cols * 0.60
+      const xMult = cols * 0.6
       const yMult = rows * 0.72
 
-      // Donut math: theta (i) and phi (j) with dense sampling steps
       for (let j = 0; j < 6.28; j += 0.05) {
         const cosJ = Math.cos(j), sinJ = Math.sin(j)
         for (let i = 0; i < 6.28; i += 0.018) {
@@ -87,7 +105,6 @@ export const AsciiDonut = ({ isLight = false }) => {
         }
       }
 
-      // Assemble characters into newline-separated text
       let frameStr = ''
       for (let r = 0; r < rows; r++) {
         frameStr += b.slice(r * cols, (r + 1) * cols).join('') + '\n'
@@ -98,11 +115,10 @@ export const AsciiDonut = ({ isLight = false }) => {
       }
     }
 
-    // Render first frame immediately so there is zero flash on mount
     renderFrame(performance.now())
 
-    // Pause animation when browser tab is inactive to save battery
     const handleVisibilityChange = () => {
+      if (reducedMotion) return
       if (document.hidden) {
         cancelAnimationFrame(animationFrameId)
       } else {
@@ -116,21 +132,23 @@ export const AsciiDonut = ({ isLight = false }) => {
     return () => {
       cancelAnimationFrame(animationFrameId)
       window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('scroll', updateScrollBackdrop)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [])
 
   return (
     <div
-      className="fixed inset-0 z-0 flex items-center justify-center pointer-events-none select-none overflow-hidden"
+      ref={wrapRef}
+      className="fixed inset-0 z-0 flex items-center justify-center pointer-events-none select-none overflow-hidden will-change-[filter,opacity]"
       aria-hidden="true"
     >
       <pre
         ref={preRef}
         className={`font-mono transition-colors duration-300 ${
           isLight
-            ? 'text-neutral-900/[0.25] font-semibold'
-            : 'text-[#d4a373]/[0.09]'
+            ? 'text-neutral-900/[0.22] font-semibold'
+            : 'text-[#d4a373]/[0.11]'
         }`}
         style={{
           fontFamily: '"JetBrains Mono", "Courier New", monospace',

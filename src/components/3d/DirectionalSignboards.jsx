@@ -3,6 +3,7 @@ import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
 import { usePortfolioStore } from '../../store/usePortfolioStore'
 import { sfx } from '../../utils/sfxPlayer'
+import { getCachedTexture } from '../../utils/textureCache'
 
 /**
  * DirectionalSignboards
@@ -23,9 +24,9 @@ const SIGN_CONFIGS = [
   {
     id: 'projects',
     name: 'Projects',
-    symbol: '⚒',
+    index: '01',
     pos: [10.5, 0, -8.5],
-    texturePath: '/assets/props/sign_projects.png',
+    texturePath: '/assets/props/sign_projects.webp',
     arrowDir: 'right',
     target: [28.0, 0, -92.5],
     description: 'Runic Monolith',
@@ -35,9 +36,9 @@ const SIGN_CONFIGS = [
   {
     id: 'blog',
     name: 'Notes',
-    symbol: '🍄',
+    index: '03',
     pos: [-9.8, 0, -8.3],
-    texturePath: '/assets/props/sign_blog.png',
+    texturePath: '/assets/props/sign_blog.webp',
     arrowDir: 'left',
     target: [-98.2, 0, -33.5],
     description: 'Technical Notes',
@@ -47,9 +48,9 @@ const SIGN_CONFIGS = [
   {
     id: 'resume',
     name: 'Resume',
-    symbol: '📜',
+    index: '02',
     pos: [-10.8, 0, 5.8],
-    texturePath: '/assets/props/sign_resume.png',
+    texturePath: '/assets/props/sign_resume.webp',
     arrowDir: 'left',
     target: [-95.5, 0, 76.8],
     description: 'Whispering Well',
@@ -59,9 +60,9 @@ const SIGN_CONFIGS = [
   {
     id: 'contact',
     name: 'Contact',
-    symbol: '🛖',
+    index: '04',
     pos: [7.2, 0, 9.9],
-    texturePath: '/assets/props/sign_contact.png',
+    texturePath: '/assets/props/sign_contact.webp',
     arrowDir: 'right',
     target: [86.8, 0, 93.8],
     description: "Traveler's Cabin",
@@ -162,18 +163,10 @@ const SingleSignboard = ({ cfg, texture }) => {
 }
 
 export const DirectionalSignboards = () => {
-  const loader = useMemo(() => new THREE.TextureLoader(), [])
-
-  // Cache-busted texture loading
+  // Retrieve preloaded signboard textures from shared cache
   const textures = useMemo(() => {
-    return SIGN_CONFIGS.map((cfg) => {
-      const tex = loader.load(`${cfg.texturePath}?v=2`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [loader])
+    return SIGN_CONFIGS.map((cfg) => getCachedTexture(`${cfg.texturePath}?v=2`))
+  }, [])
 
   return (
     <group name="DirectionalSignboards">

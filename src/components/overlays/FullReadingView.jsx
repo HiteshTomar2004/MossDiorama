@@ -4,29 +4,23 @@ import { resumeData } from '../../data/resumeData'
 import { blogPostsData } from '../../data/blogPostsData'
 import { usePortfolioStore } from '../../store/usePortfolioStore'
 import {
-  Sparkles,
-  ExternalLink,
   Download,
   Briefcase,
   GraduationCap,
   Mail,
   ArrowUpRight,
   Box,
-  Compass,
   Send,
   CheckCircle2,
   ChevronRight,
   ChevronDown,
   ChevronUp,
   Eye,
-  MapPin,
   ArrowUp,
-  BookOpen,
   Calendar,
   Clock,
   Layers,
-  Code,
-  Award
+  Award,
 } from 'lucide-react'
 import { GithubIcon, LinkedinIcon } from '../common/Icons'
 
@@ -58,16 +52,14 @@ export const FullReadingView = () => {
     setContactSubmitted(true)
   }
 
-  const handleDownloadResume = (e) => {
-    e.preventDefault()
-    window.print()
-  }
-
   // Theme dynamic class definitions
   const sectionBorder = isLight ? 'border-neutral-200/90' : 'border-white/[0.08]'
   const cardBg = isLight
-    ? 'bg-white border border-neutral-200/80 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] hover:border-neutral-400/80'
-    : 'bg-[#15171b] border border-white/[0.06] hover:border-white/[0.12] shadow-[0_4px_24px_rgba(0,0,0,0.4)]'
+    ? 'bg-white/95 backdrop-blur-sm border border-neutral-200/80 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] hover:border-neutral-400/80'
+    : 'bg-[#15171b]/95 backdrop-blur-sm border border-white/[0.06] hover:border-white/[0.12] shadow-[0_4px_24px_rgba(0,0,0,0.4)]'
+  const frostedSurface = isLight
+    ? 'bg-[#fcfbf9]/86 backdrop-blur-md border border-neutral-200/80 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)]'
+    : 'bg-[#15171b]/88 backdrop-blur-md border border-white/[0.06] shadow-[0_4px_24px_rgba(0,0,0,0.4)]'
   const textMuted = isLight ? 'text-neutral-600' : 'text-neutral-400'
   const textHead = isLight ? 'text-neutral-950' : 'text-[#f4f4f6]'
   const accentGold = isLight ? 'text-amber-800' : 'text-[#d4a373]'
@@ -85,13 +77,10 @@ export const FullReadingView = () => {
           1. HERO & IDENTITY GATEWAY (#hearth)
          ========================================================================= */}
       <section id="hearth" className="pt-10 sm:pt-16 space-y-8 text-center scroll-mt-28">
-        {/* Top Lore Monogram / Overline */}
-        <div className="flex items-center justify-center space-x-3 text-xs font-['Cinzel'] tracking-[0.3em] uppercase">
-          <span className={accentGold}>◈</span>
-          <span className={isLight ? 'text-neutral-500 font-semibold' : 'text-[#d4a373]'}>
+        <div className="flex items-center justify-center space-x-2 text-xs font-['JetBrains_Mono'] tracking-[0.2em] uppercase">
+          <span className={isLight ? 'text-neutral-500 font-medium' : 'text-[#d4a373]'}>
             Full-Stack & Applied AI Engineering
           </span>
-          <span className={accentGold}>◈</span>
         </div>
 
         {/* Master Name Headline with high-impact typography */}
@@ -131,34 +120,32 @@ export const FullReadingView = () => {
         </div>
 
         {/* Primary Call-to-Actions & Social Link Matrix */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
-          {/* Switch to 3D Realm Button (Primary Action) */}
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-4 font-['Plus_Jakarta_Sans',sans-serif]">
           <button
             onClick={toggle3DMode}
-            className={`flex items-center space-x-2 px-5 py-2.5 rounded-xl font-['Cinzel'] text-xs sm:text-sm font-bold tracking-widest uppercase transition-all shadow-sm cursor-pointer ${
+            className={`flex items-center space-x-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer ${
               isLight
                 ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
                 : 'bg-neutral-100 hover:bg-white text-neutral-950'
             }`}
           >
             <Box className="w-4 h-4 text-amber-600" />
-            <span>Enter 3D Realm</span>
+            <span>Enter 3D World</span>
           </button>
 
-          {/* Download PDF / Print Resume (Secondary Action) */}
           <a
             href="/resume.pdf"
             download="Hitesh_Tomar_Resume.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex items-center space-x-2 px-4.5 py-2.5 rounded-xl font-['Cinzel'] text-xs sm:text-sm font-semibold tracking-wider uppercase transition-all cursor-pointer ${
+            className={`flex items-center space-x-2 px-4.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
               isLight
                 ? 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800'
                 : 'bg-white/[0.06] hover:bg-white/[0.12] text-neutral-300 hover:text-white'
             }`}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Curriculum Vitae</span>
+            <span>Download Resume</span>
           </a>
 
           {/* Social Badges - Borderless Squircles */}
@@ -213,9 +200,8 @@ export const FullReadingView = () => {
         {/* Section Header */}
         <div className={`flex flex-col sm:flex-row sm:items-end justify-between pb-4 border-b ${sectionBorder} gap-4`}>
           <div>
-            <div className={`flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
-              <span>◈</span>
-              <span>01 · Projects</span>
+            <div className={`text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
+              01 · Projects
             </div>
             <h2 className={`font-['Instrument_Serif'] text-4xl sm:text-5xl tracking-tight mt-1 ${textHead}`}>
               Projects
@@ -223,16 +209,16 @@ export const FullReadingView = () => {
           </div>
 
           {/* Category Filter Pills */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 font-['Plus_Jakarta_Sans',sans-serif]">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-['Cinzel'] tracking-wider uppercase transition-all duration-200 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   selectedCategory === cat
                     ? isLight
-                      ? 'bg-neutral-900 text-white font-semibold shadow-sm'
-                      : 'bg-white text-neutral-950 font-semibold shadow-sm'
+                      ? 'bg-neutral-900 text-white font-semibold shadow-xs'
+                      : 'bg-white text-neutral-950 font-semibold shadow-xs'
                     : isLight
                     ? 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
                     : 'text-neutral-400 hover:text-white hover:bg-white/[0.06]'
@@ -257,7 +243,7 @@ export const FullReadingView = () => {
                   <span className={`tracking-wider font-semibold ${accentGold}`}>
                     {project.rune}
                   </span>
-                  <span className={`text-[11px] font-['Cinzel'] uppercase tracking-wider ${textMuted}`}>
+                  <span className={`text-[11px] font-['Plus_Jakarta_Sans',sans-serif] font-medium ${textMuted}`}>
                     {project.category}
                   </span>
                 </div>
@@ -286,7 +272,7 @@ export const FullReadingView = () => {
                   ))}
                 </div>
 
-                <div className="flex items-center space-x-2.5 text-xs font-['Cinzel'] tracking-wider pt-1">
+                <div className="flex items-center space-x-2.5 text-xs font-['Plus_Jakarta_Sans',sans-serif] pt-1">
                   <a
                     href={project.liveUrl}
                     target="_blank"
@@ -320,56 +306,40 @@ export const FullReadingView = () => {
           ))}
         </div>
 
-        {/* News-Site Style "Read More" Fade-out Overlay */}
+        {/* Clean Expand / Collapse Archive Action (No awkward card clipping) */}
         {hasMoreProjects && (
-          <div className="relative">
+          <div className="pt-2 flex justify-center font-['Plus_Jakarta_Sans',sans-serif]">
             {!showAllProjects ? (
-              <div
-                className={`relative -mt-36 pt-36 pb-2 flex flex-col items-center justify-end rounded-b-2xl pointer-events-none ${
+              <button
+                onClick={() => setShowAllProjects(true)}
+                className={`group flex items-center space-x-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer border ${
                   isLight
-                    ? 'bg-gradient-to-t from-[#fcfbf9] via-[#fcfbf9]/95 to-transparent'
-                    : 'bg-gradient-to-t from-[#0e0f12] via-[#0e0f12]/95 to-transparent'
+                    ? 'bg-white/90 hover:bg-neutral-100 text-neutral-900 border-neutral-200 shadow-xs'
+                    : 'bg-[#15171b]/90 hover:bg-[#1e2127] text-neutral-100 border-white/[0.1]'
                 }`}
               >
-                <div className="pointer-events-auto flex flex-col items-center space-y-3 pt-4">
-                  <button
-                    onClick={() => setShowAllProjects(true)}
-                    className={`group flex items-center space-x-2.5 px-8 py-3 rounded-2xl font-['Instrument_Serif'] text-2xl sm:text-3xl tracking-tight transition-all shadow-xl hover:-translate-y-0.5 cursor-pointer ${
-                      isLight
-                        ? 'bg-neutral-900 text-white hover:bg-neutral-800 shadow-neutral-900/20'
-                        : 'bg-neutral-800/90 hover:bg-neutral-700 text-white shadow-2xl'
-                    }`}
-                  >
-                    <span>Read More Projects</span>
-                    <span className="text-xs sm:text-sm font-['JetBrains_Mono'] font-normal opacity-70 ml-1">
-                      (+{filteredProjects.length - INITIAL_PROJECT_COUNT})
-                    </span>
-                    <ChevronDown className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
-                  </button>
-
-                  <p className={`text-xs font-['Newsreader'] italic ${textMuted}`}>
-                    Click to unveil the full engineering & research archive ({filteredProjects.length} selected works)
-                  </p>
-                </div>
-              </div>
+                <span>Show all projects</span>
+                <span className="font-['JetBrains_Mono'] text-xs opacity-70">
+                  (+{filteredProjects.length - INITIAL_PROJECT_COUNT})
+                </span>
+                <ChevronDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" />
+              </button>
             ) : (
-              <div className="pt-4 flex justify-center">
-                <button
-                  onClick={() => {
-                    setShowAllProjects(false)
-                    const el = document.getElementById('projects')
-                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }}
-                  className={`group flex items-center space-x-2 px-5 py-2 rounded-xl font-['Instrument_Serif'] text-xl sm:text-2xl tracking-tight transition-all cursor-pointer ${
-                    isLight
-                      ? 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800'
-                      : 'bg-white/[0.06] hover:bg-white/[0.12] text-neutral-300 hover:text-white'
-                  }`}
-                >
-                  <span>Show Less</span>
-                  <ChevronUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  setShowAllProjects(false)
+                  const el = document.getElementById('projects')
+                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+                className={`group flex items-center space-x-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer border ${
+                  isLight
+                    ? 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border-neutral-200'
+                    : 'bg-white/[0.06] hover:bg-white/[0.12] text-neutral-300 hover:text-white border-white/[0.08]'
+                }`}
+              >
+                <span>Show fewer</span>
+                <ChevronUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+              </button>
             )}
           </div>
         )}
@@ -381,31 +351,30 @@ export const FullReadingView = () => {
       <section id="resume" className="space-y-10 scroll-mt-28">
         {/* Section Header */}
         <div className={`pb-4 border-b ${sectionBorder}`}>
-          <div className={`flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
-            <span>◈</span>
-            <span>02 · Background</span>
+          <div className={`text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
+            02 · Background
           </div>
           <h2 className={`font-['Instrument_Serif'] text-4xl sm:text-5xl tracking-tight mt-1 ${textHead}`}>
             Experience & Qualifications
           </h2>
         </div>
 
-        {/* Experience Timeline */}
-        <div className="space-y-6">
-          <h3 className={`font-['Cinzel'] text-xs font-bold uppercase tracking-[0.25em] flex items-center space-x-2 ${accentGold}`}>
+        {/* Experience Timeline wrapped in frosted surface so background donut never clutters text */}
+        <div className={`p-6 sm:p-8 rounded-2xl space-y-6 ${frostedSurface}`}>
+          <h3 className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold uppercase tracking-[0.18em] flex items-center space-x-2 ${accentGold}`}>
             <Briefcase className="w-4 h-4" />
             <span>Professional Experience</span>
           </h3>
 
-          <div className={`relative border-l ${sectionBorder} ml-3 pl-6 space-y-8`}>
+          <div className={`relative border-l ${sectionBorder} ml-2.5 pl-6 space-y-8`}>
             {resumeData.experience.map((exp, idx) => (
               <div key={idx} className="relative group">
                 {/* Timeline Waypoint Pin */}
                 <div
-                  className={`absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 transition-all ${
+                  className={`absolute -left-[30px] top-2 w-2.5 h-2.5 rounded-full border-2 transition-transform ${
                     isLight
                       ? 'bg-white border-neutral-800 group-hover:scale-125'
-                      : 'bg-[#0e0f12] border-[#373a45] group-hover:border-[#d4a373] group-hover:scale-125'
+                      : 'bg-[#0e0f12] border-[#d4a373] group-hover:scale-125'
                   }`}
                 />
 
@@ -418,14 +387,14 @@ export const FullReadingView = () => {
                   </span>
                 </div>
 
-                <p className={`font-['Cinzel'] text-xs tracking-wider mt-0.5 ${isLight ? 'text-neutral-500 font-semibold' : 'text-neutral-400 font-medium'}`}>
+                <p className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold mt-0.5 ${isLight ? 'text-neutral-600' : 'text-neutral-400'}`}>
                   {exp.company} · <span className="font-normal">{exp.location}</span>
                 </p>
 
-                <ul className="mt-3 space-y-2 text-sm font-['Newsreader'] leading-relaxed">
+                <ul className="mt-3 space-y-2 text-[15px] font-['Newsreader'] leading-relaxed">
                   {exp.highlights.map((h, i) => (
                     <li key={i} className="flex items-start space-x-2.5">
-                      <span className={`select-none mt-1 text-xs ${accentGold}`}>◈</span>
+                      <span className={`select-none mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${isLight ? 'bg-amber-800/70' : 'bg-[#d4a373]/80'}`} aria-hidden="true" />
                       <span className={isLight ? 'text-neutral-700' : 'text-neutral-300'}>{h}</span>
                     </li>
                   ))}
@@ -436,8 +405,8 @@ export const FullReadingView = () => {
         </div>
 
         {/* Technical Skills */}
-        <div className="space-y-4 pt-4">
-          <h3 className={`font-['Cinzel'] text-xs font-bold uppercase tracking-[0.25em] flex items-center space-x-2 ${accentGold}`}>
+        <div className="space-y-4 pt-2">
+          <h3 className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold uppercase tracking-[0.18em] flex items-center space-x-2 ${accentGold}`}>
             <Layers className="w-4 h-4" />
             <span>Technical Skills</span>
           </h3>
@@ -445,7 +414,7 @@ export const FullReadingView = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {resumeData.skillGarden.map((group, idx) => (
               <div key={idx} className={`p-5 rounded-xl transition-all ${cardBg}`}>
-                <h4 className={`font-['Cinzel'] text-xs font-bold uppercase tracking-wider mb-3 ${accentGold}`}>
+                <h4 className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold uppercase tracking-wider mb-3 ${accentGold}`}>
                   {group.category}
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
@@ -465,7 +434,7 @@ export const FullReadingView = () => {
 
         {/* Education */}
         <div className="space-y-4 pt-2">
-          <h3 className={`font-['Cinzel'] text-xs font-bold uppercase tracking-[0.25em] flex items-center space-x-2 ${accentGold}`}>
+          <h3 className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold uppercase tracking-[0.18em] flex items-center space-x-2 ${accentGold}`}>
             <GraduationCap className="w-4 h-4" />
             <span>Education</span>
           </h3>
@@ -484,7 +453,7 @@ export const FullReadingView = () => {
                     {edu.institution}
                   </p>
                   {edu.coursework && (
-                    <p className="text-xs font-['Newsreader'] text-amber-700 dark:text-[#d4a373] mt-1 italic">
+                    <p className={`text-xs font-['Newsreader'] mt-1 italic ${accentGold}`}>
                       <span className="font-semibold not-italic">Coursework:</span> {edu.coursework}
                     </p>
                   )}
@@ -509,7 +478,7 @@ export const FullReadingView = () => {
         {/* Achievements & Certifications */}
         {resumeData.achievements && (
           <div className="space-y-4 pt-2">
-            <h3 className={`font-['Cinzel'] text-xs font-bold uppercase tracking-[0.25em] flex items-center space-x-2 ${accentGold}`}>
+            <h3 className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold uppercase tracking-[0.18em] flex items-center space-x-2 ${accentGold}`}>
               <Award className="w-4 h-4" />
               <span>Achievements & Certifications</span>
             </h3>
@@ -517,7 +486,7 @@ export const FullReadingView = () => {
             <div className={`p-5 rounded-xl space-y-3 ${cardBg}`}>
               {resumeData.achievements.map((item, idx) => (
                 <div key={idx} className="flex items-start space-x-3 text-sm font-['Newsreader'] leading-relaxed">
-                  <span className={`select-none mt-0.5 text-xs ${accentGold}`}>◈</span>
+                  <span className={`select-none mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${isLight ? 'bg-amber-800/70' : 'bg-[#d4a373]/80'}`} aria-hidden="true" />
                   <span className={isLight ? 'text-neutral-700' : 'text-neutral-300'}>{item}</span>
                 </div>
               ))}
@@ -532,9 +501,8 @@ export const FullReadingView = () => {
       <section id="blog" className="space-y-8 scroll-mt-28">
         {/* Section Header */}
         <div className={`pb-4 border-b ${sectionBorder}`}>
-          <div className={`flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
-            <span>◈</span>
-            <span>03 · Writing</span>
+          <div className={`text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
+            03 · Writing
           </div>
           <h2 className={`font-['Instrument_Serif'] text-4xl sm:text-5xl tracking-tight mt-1 ${textHead}`}>
             Notes
@@ -549,16 +517,16 @@ export const FullReadingView = () => {
           <div className={`p-6 sm:p-8 rounded-2xl space-y-6 ${cardBg} animate-fadeIn`}>
             <button
               onClick={() => setSelectedBlogArticle(null)}
-              className={`flex items-center space-x-2 text-xs font-['Cinzel'] tracking-wider uppercase font-bold cursor-pointer ${accentGold} hover:underline`}
+              className={`flex items-center space-x-2 text-xs font-['Plus_Jakarta_Sans',sans-serif] font-semibold cursor-pointer ${accentGold} hover:underline`}
             >
-              <span>← Back to All Notes</span>
+              <span>← Back to all notes</span>
             </button>
 
             <div className={`pb-4 border-b ${sectionBorder} space-y-2`}>
               <h3 className={`font-['Instrument_Serif'] text-3xl sm:text-5xl leading-tight ${textHead}`}>
                 {selectedBlogArticle.title}
               </h3>
-              <div className="flex items-center space-x-4 text-xs font-['JetBrains_Mono'] text-neutral-500 dark:text-neutral-400">
+              <div className={`flex items-center space-x-4 text-xs font-['JetBrains_Mono'] ${textMuted}`}>
                 <span className="flex items-center space-x-1">
                   <Calendar className="w-3.5 h-3.5" />
                   <span>{selectedBlogArticle.date}</span>
@@ -579,7 +547,7 @@ export const FullReadingView = () => {
             <div className="pt-4 flex justify-end">
               <button
                 onClick={() => setSelectedBlogArticle(null)}
-                className={`text-xs font-['Cinzel'] tracking-wider uppercase font-semibold px-4 py-2 rounded-lg cursor-pointer ${
+                className={`text-xs font-['Plus_Jakarta_Sans',sans-serif] font-semibold px-4 py-2 rounded-lg cursor-pointer ${
                   isLight ? 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800' : 'bg-white/[0.06] hover:bg-white/[0.12] text-neutral-300 hover:text-white'
                 }`}
               >
@@ -597,13 +565,13 @@ export const FullReadingView = () => {
                 className={`group p-6 rounded-2xl transition-all duration-200 cursor-pointer flex flex-col justify-between ${cardBg}`}
               >
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-['JetBrains_Mono'] text-neutral-500 dark:text-neutral-400">
+                  <div className={`flex items-center justify-between text-xs font-['JetBrains_Mono'] ${textMuted}`}>
                     <span className="flex items-center space-x-1.5">
-                      <Calendar className="w-3 h-3 text-neutral-400 dark:text-neutral-400" />
+                      <Calendar className="w-3 h-3" />
                       <span>{post.date}</span>
                     </span>
                     <span className="flex items-center space-x-1.5">
-                      <Clock className="w-3 h-3 text-amber-700 dark:text-[#d4a373]" />
+                      <Clock className={`w-3 h-3 ${accentGold}`} />
                       <span>{post.readTime}</span>
                     </span>
                   </div>
@@ -631,7 +599,7 @@ export const FullReadingView = () => {
                     ))}
                   </div>
 
-                  <span className={`inline-flex items-center space-x-1 text-xs font-['Cinzel'] tracking-wider font-bold ${accentGold} group-hover:translate-x-1 transition-transform`}>
+                  <span className={`inline-flex items-center space-x-1 text-xs font-['Plus_Jakarta_Sans',sans-serif] font-semibold ${accentGold} group-hover:translate-x-1 transition-transform`}>
                     <span>Read Note</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </span>
@@ -648,9 +616,8 @@ export const FullReadingView = () => {
       <section id="contact" className="space-y-8 scroll-mt-28">
         {/* Section Header */}
         <div className={`pb-4 border-b ${sectionBorder}`}>
-          <div className={`flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
-            <span>◈</span>
-            <span>04 · Contact</span>
+          <div className={`text-xs font-['JetBrains_Mono'] uppercase tracking-widest ${accentGold}`}>
+            04 · Contact
           </div>
           <h2 className={`font-['Instrument_Serif'] text-4xl sm:text-5xl tracking-tight mt-1 ${textHead}`}>
             Contact
@@ -664,7 +631,7 @@ export const FullReadingView = () => {
           {/* Left Column: Direct Communication Channels */}
           <div className="md:col-span-2 space-y-4">
             <div className={`p-5 rounded-2xl space-y-2 ${cardBg}`}>
-              <h4 className={`font-['Cinzel'] text-xs font-bold uppercase tracking-wider ${accentGold}`}>
+              <h4 className={`font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold uppercase tracking-wider ${accentGold}`}>
                 Get In Touch
               </h4>
               <p className={`font-['Newsreader'] text-sm leading-relaxed ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
@@ -672,7 +639,7 @@ export const FullReadingView = () => {
               </p>
             </div>
 
-            <div className="space-y-2 font-['Cinzel'] text-xs tracking-wider">
+            <div className="space-y-2 font-['Plus_Jakarta_Sans',sans-serif] text-xs">
               <a
                 href={`mailto:${resumeData.email}`}
                 className={`flex items-center space-x-3 p-3.5 rounded-xl transition-all ${
@@ -681,7 +648,7 @@ export const FullReadingView = () => {
                     : 'bg-white/[0.04] hover:bg-white/[0.08] text-neutral-300 hover:text-white'
                 }`}
               >
-                <Mail className="w-4 h-4 text-amber-600 dark:text-[#d4a373]" />
+                <Mail className={`w-4 h-4 ${accentGold}`} />
                 <span className="font-semibold">{resumeData.email}</span>
               </a>
 
@@ -721,7 +688,7 @@ export const FullReadingView = () => {
               <div
                 className={`h-full flex flex-col items-center justify-center p-8 rounded-2xl text-center space-y-3 ${cardBg} animate-fadeIn`}
               >
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 animate-bounce" />
+                <CheckCircle2 className={`w-10 h-10 ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`} />
                 <h4 className={`font-['Instrument_Serif'] text-3xl ${textHead}`}>
                   Message Sent
                 </h4>
@@ -733,15 +700,15 @@ export const FullReadingView = () => {
                     setContactSubmitted(false)
                     setContactForm({ name: '', email: '', message: '' })
                   }}
-                  className={`mt-2 font-['Cinzel'] text-xs font-bold uppercase tracking-wider ${accentGold} hover:underline cursor-pointer`}
+                  className={`mt-2 font-['Plus_Jakarta_Sans',sans-serif] text-xs font-semibold ${accentGold} hover:underline cursor-pointer`}
                 >
                   Send Another Message
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleContactSubmit} className={`p-6 rounded-2xl space-y-4 ${cardBg}`}>
+              <form onSubmit={handleContactSubmit} className={`p-6 rounded-2xl space-y-4 font-['Plus_Jakarta_Sans',sans-serif] ${cardBg}`}>
                 <div>
-                  <label className={`block text-xs font-['Cinzel'] tracking-wider uppercase mb-1.5 font-semibold ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                  <label className={`block text-xs mb-1.5 font-medium ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
                     Your Name
                   </label>
                   <input
@@ -759,7 +726,7 @@ export const FullReadingView = () => {
                 </div>
 
                 <div>
-                  <label className={`block text-xs font-['Cinzel'] tracking-wider uppercase mb-1.5 font-semibold ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                  <label className={`block text-xs mb-1.5 font-medium ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
                     Email Address
                   </label>
                   <input
@@ -777,7 +744,7 @@ export const FullReadingView = () => {
                 </div>
 
                 <div>
-                  <label className={`block text-xs font-['Cinzel'] tracking-wider uppercase mb-1.5 font-semibold ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                  <label className={`block text-xs mb-1.5 font-medium ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
                     Message
                   </label>
                   <textarea
@@ -796,10 +763,10 @@ export const FullReadingView = () => {
 
                 <button
                   type="submit"
-                  className={`w-full flex items-center justify-center space-x-2 py-3 rounded-xl font-['Cinzel'] text-xs sm:text-sm font-bold tracking-[0.2em] uppercase transition-all shadow-sm cursor-pointer ${
+                  className={`w-full flex items-center justify-center space-x-2 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer ${
                     isLight
                       ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
-                      : 'bg-neutral-100 hover:bg-white text-neutral-950 font-bold'
+                      : 'bg-neutral-100 hover:bg-white text-neutral-950'
                   }`}
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -814,30 +781,30 @@ export const FullReadingView = () => {
       {/* =========================================================================
           6. FOOTER & RETURN TO 3D BEACON
          ========================================================================= */}
-      <footer className={`pt-12 border-t ${sectionBorder} flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-['Cinzel'] tracking-widest`}>
-        <p className={isLight ? 'text-neutral-500' : 'text-neutral-400'}>
-          HITESH TOMAR · FULL-STACK & APPLIED AI ENGINEER
+      <footer className={`pt-12 border-t ${sectionBorder} flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-['Plus_Jakarta_Sans',sans-serif]`}>
+        <p className={`font-['JetBrains_Mono'] text-[11px] uppercase tracking-wider ${textMuted}`}>
+          Hitesh Tomar · Full-Stack & Applied AI Engineer
         </p>
 
         <div className="flex items-center space-x-3">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg uppercase hover:bg-white/[0.06] transition-colors cursor-pointer ${accentGold}`}
+            className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-medium hover:bg-white/[0.06] transition-colors cursor-pointer ${accentGold}`}
           >
-            <span>Return to Top</span>
+            <span>Back to top</span>
             <ArrowUp className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={toggle3DMode}
-            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl uppercase font-semibold transition-all cursor-pointer ${
+            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
               isLight
                 ? 'bg-neutral-900 text-white hover:bg-neutral-800'
                 : 'bg-neutral-100 text-neutral-950 hover:bg-white'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Enter 3D Realm</span>
+            <span>Enter 3D World</span>
           </button>
         </div>
       </footer>

@@ -64,8 +64,10 @@ const WaterShader = {
       float whiteRim = smoothstep(0.91, 0.98, shore);
       col = mix(col, vec3(1.0, 1.0, 1.0), whiteRim * 0.82);
 
-      // 4. Soft edge feather so water rests naturally on watercolor paper
+      // 4. Soft edge feather so water rests naturally on watercolor paper + soft border fade
       float alpha = mix(0.94, 0.72, smoothstep(0.92, 1.0, shore));
+      float endFade = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+      alpha *= endFade;
 
       gl_FragColor = vec4(col, alpha);
     }

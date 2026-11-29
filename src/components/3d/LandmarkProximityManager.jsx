@@ -1,6 +1,6 @@
 import React, { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
 
 /**
  * LANDMARK_ZONES
@@ -41,12 +41,10 @@ export const LandmarkProximityManager = () => {
     const state = usePortfolioStore.getState()
     if (!state.is3DMode) return
 
-    const catPos = state.catCurrentPos
-    if (!catPos || !Number.isFinite(catPos[0]) || !Number.isFinite(catPos[2])) return
-
     const activeOverlay = state.activeOverlay
-    const px = catPos[0]
-    const pz = catPos[2]
+    const px = catLivePos[0]
+    const pz = catLivePos[2]
+    if (!Number.isFinite(px) || !Number.isFinite(pz)) return
 
     // 1. Detect if an overlay was just dismissed (was open last frame, now closed)
     const prevOverlay = prevActiveOverlayRef.current

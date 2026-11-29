@@ -8,7 +8,9 @@ export const DISTRICT_COORDINATES = {
     stopX: 1.8,
     stopZ: 3.6,
     name: 'Home',
-    symbol: '🔥',
+    landmark: 'Campfire',
+    code: '00',
+    accent: '#c25928',
   },
   projects: {
     x: 28,
@@ -17,7 +19,9 @@ export const DISTRICT_COORDINATES = {
     stopX: 28.0,
     stopZ: -92.5,
     name: 'Projects',
-    symbol: '💼',
+    landmark: 'Monolith',
+    code: '01',
+    accent: '#2d7a78',
   },
   blog: {
     x: -108,
@@ -26,7 +30,9 @@ export const DISTRICT_COORDINATES = {
     stopX: -98.2,
     stopZ: -33.5,
     name: 'Notes',
-    symbol: '📝',
+    landmark: 'Mushroom Grove',
+    code: '02',
+    accent: '#3f6b52',
   },
   resume: {
     x: -100,
@@ -35,7 +41,9 @@ export const DISTRICT_COORDINATES = {
     stopX: -95.5,
     stopZ: 76.8,
     name: 'Resume',
-    symbol: '📜',
+    landmark: 'Wishing Well',
+    code: '03',
+    accent: '#8c6239',
   },
   contact: {
     x: 86,
@@ -44,9 +52,15 @@ export const DISTRICT_COORDINATES = {
     stopX: 86.8,
     stopZ: 93.8,
     name: 'Contact',
-    symbol: '✉',
+    landmark: 'Cabin',
+    code: '04',
+    accent: '#b85d28',
   },
 }
+
+// Zero-allocation mutable live position for 60fps 3D readers (camera, shaders, fauna)
+// without waking React HUD subscribers on every frame.
+export const catLivePos = [2.0, 0, 1.2]
 
 export const usePortfolioStore = create((set) => ({
   activeDistrict: 'hearth',
@@ -63,6 +77,14 @@ export const usePortfolioStore = create((set) => ({
   catCurrentPos: [2.0, 0, 1.2],
   catIsMoving: false,
   cursorWorldPos: null,
+
+  // Sequential 3D Loading Pipeline State
+  loadStage: 'cat', // 'cat' -> 'clearing' -> 'forest' -> 'landmarks' -> 'ready'
+  loadProgress: 0,
+  loadLabel: 'Loading traveler...',
+  catReady: false,
+  worldReady: false,
+  setLoadState: (partial) => set(partial),
 
   // Music & Spotify State
   currentTrackIndex: 0,

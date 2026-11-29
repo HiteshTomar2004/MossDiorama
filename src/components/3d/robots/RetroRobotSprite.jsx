@@ -2,8 +2,9 @@ import React, { useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../../store/usePortfolioStore'
+import { usePortfolioStore, catLivePos } from '../../../store/usePortfolioStore'
 import { sfx } from '../../../utils/sfxPlayer'
+import { getCachedTexture } from '../../../utils/textureCache'
 
 /**
  * RetroRobotSprite
@@ -30,17 +31,11 @@ export const RetroRobotSprite = ({
   const openOverlay = usePortfolioStore((s) => s.openOverlay)
   const setActiveDistrict = usePortfolioStore((s) => s.setActiveDistrict)
 
-  // 1. Preload 4-frame sprite animation textures
-  const loader = useMemo(() => new THREE.TextureLoader(), [])
-  const textures = useMemo(() => {
-    return [0, 1, 2, 3].map((i) => {
-      const tex = loader.load(`/assets/robots/${name}_${i}.png`)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.magFilter = THREE.LinearFilter
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      return tex
-    })
-  }, [name, loader])
+  // 1. Retrieve preloaded 4-frame sprite animation textures
+  const textures = useMemo(
+    () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/robots/${name}_${i}.webp`)),
+    [name]
+  )
 
   const frameIndexRef = useRef(0)
   const timerRef = useRef(0)
@@ -55,24 +50,20 @@ export const RetroRobotSprite = ({
       frameIndexRef.current = (frameIndexRef.current + 1) % textures.length
       if (matRef.current) {
         matRef.current.map = textures[frameIndexRef.current]
-        matRef.current.needsUpdate = true
       }
     }
 
     // 3. Cat proximity detection: emit cute inquisitive 'hmm' ONCE per encounter (enter < 4.2, exit > 6.5)
-    const catPos = usePortfolioStore.getState().catCurrentPos
-    if (catPos) {
-      const dx = catPos[0] - position[0]
-      const dz = catPos[2] - position[2]
-      const distSq = dx * dx + dz * dz
-      if (distSq < 17.64) {
-        if (!hasInteractedRef.current) {
-          hasInteractedRef.current = true
-          sfx.playRobotHmm()
-        }
-      } else if (distSq > 42.25) {
-        hasInteractedRef.current = false
+    const dx = catLivePos[0] - position[0]
+    const dz = catLivePos[2] - position[2]
+    const distSq = dx * dx + dz * dz
+    if (distSq < 17.64) {
+      if (!hasInteractedRef.current) {
+        hasInteractedRef.current = true
+        sfx.playRobotHmm()
       }
+    } else if (distSq > 42.25) {
+      hasInteractedRef.current = false
     }
   })
 

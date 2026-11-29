@@ -9,7 +9,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/AIOT_Wearable_device',
     liveUrl: 'https://github.com/HiteshTomar2004/AIOT_Wearable_device',
     accentColor: '#e29b4e',
-    rune: '◈ I'
+    rune: '01'
   },
   {
     id: 'moss-diorama',
@@ -21,7 +21,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/Portfolio-Website',
     liveUrl: '#',
     accentColor: '#52b788',
-    rune: '◈ II'
+    rune: '02'
   },
   {
     id: 'bluestock-mf-analytics',
@@ -33,7 +33,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/Bluestock_mf_capstone',
     liveUrl: 'https://github.com/HiteshTomar2004/Bluestock_mf_capstone',
     accentColor: '#c89658',
-    rune: '◈ III'
+    rune: '03'
   },
   {
     id: 'backend-ecom-v2',
@@ -45,7 +45,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/BackendEcomJS',
     liveUrl: 'https://github.com/HiteshTomar2004/BackendEcomJS',
     accentColor: '#c93b3b',
-    rune: '◈ IV'
+    rune: '04'
   },
   {
     id: 'ecoscout',
@@ -57,7 +57,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/EcoIndex',
     liveUrl: 'https://github.com/HiteshTomar2004/EcoIndex',
     accentColor: '#82d8b4',
-    rune: '◈ V'
+    rune: '05'
   },
   {
     id: 'eeg-ssvep-bci-decoding',
@@ -69,7 +69,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/ML_learning/tree/main/ssVEPs_Project',
     liveUrl: 'https://github.com/HiteshTomar2004/ML_learning/tree/main/ssVEPs_Project',
     accentColor: '#df9d52',
-    rune: '◈ VI'
+    rune: '06'
   },
   {
     id: 'digital-footprint-intel',
@@ -81,7 +81,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/Digital-Footprint-Intelligence-Platform',
     liveUrl: 'https://github.com/HiteshTomar2004/Digital-Footprint-Intelligence-Platform',
     accentColor: '#df9d52',
-    rune: '◈ VII'
+    rune: '07'
   },
   {
     id: 'ndwi-sentinel2-yamuna',
@@ -93,7 +93,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/NDWI-Project-for-ISA',
     liveUrl: 'https://github.com/HiteshTomar2004/NDWI-Project-for-ISA',
     accentColor: '#52b788',
-    rune: '◈ VIII'
+    rune: '08'
   },
   {
     id: 'sourcemate-ai',
@@ -105,7 +105,7 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/SourceMateAI',
     liveUrl: 'https://github.com/HiteshTomar2004/SourceMateAI',
     accentColor: '#52b788',
-    rune: '◈ IX'
+    rune: '09'
   },
   {
     id: 'biohealth-agent',
@@ -117,6 +117,6 @@ export const projectsData = [
     githubUrl: 'https://github.com/HiteshTomar2004/Health-Chatbot',
     liveUrl: 'https://github.com/HiteshTomar2004/Health-Chatbot',
     accentColor: '#e29b4e',
-    rune: '◈ X'
+    rune: '10'
   }
 ]

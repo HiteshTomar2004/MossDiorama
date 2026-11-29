@@ -39,36 +39,48 @@ class SFXEngine {
     this.lastRockBumpTime = 0
     this.lastTreeRustleTime = 0
     this.isLoaded = false
+    this.isLoading = false
   }
 
   init() {
-    if (this.ctx) return
-    try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext
-      if (!AudioContext) return
-      this.ctx = new AudioContext()
-      if (this.ctx.state === 'suspended') {
-        const resume = () => {
-          this.ctx.resume()
-          window.removeEventListener('click', resume)
-          window.removeEventListener('keydown', resume)
-          window.removeEventListener('pointerdown', resume)
-          window.removeEventListener('touchstart', resume)
+    if (!this.ctx) {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext
+        if (!AudioContext) return
+        this.ctx = new AudioContext()
+        if (this.ctx.state === 'suspended') {
+          const resume = () => {
+            this.ctx.resume()
+            window.removeEventListener('click', resume)
+            window.removeEventListener('keydown', resume)
+            window.removeEventListener('pointerdown', resume)
+            window.removeEventListener('touchstart', resume)
+          }
+          window.addEventListener('click', resume)
+          window.addEventListener('keydown', resume)
+          window.addEventListener('pointerdown', resume)
+          window.addEventListener('touchstart', resume)
         }
-        window.addEventListener('click', resume)
-        window.addEventListener('keydown', resume)
-        window.addEventListener('pointerdown', resume)
-        window.addEventListener('touchstart', resume)
+      } catch (e) {
+        console.warn('SFXEngine init error:', e)
       }
-      this.loadAllSounds()
-    } catch (e) {
-      console.warn('SFXEngine init error:', e)
     }
+
+    // Defer SFX bulk fetching until the 3D world finishes sequential sprite loading
+    if (usePortfolioStore.getState().worldReady) {
+      this.loadAllSounds()
+    }
+  }
+
+  async loadWhenReady() {
+    if (this.isLoaded || this.isLoading) return
+    if (!this.ctx) return
+    await this.loadAllSounds()
   }
 
   async loadBuffer(url) {
     try {
-      const res = await fetch(url)
+      const res = await fetch(url, { priority: 'low' })
       const arrayBuf = await res.arrayBuffer()
       return await this.ctx.decodeAudioData(arrayBuf)
     } catch (e) {
@@ -78,72 +90,53 @@ class SFXEngine {
   }
 
   async loadAllSounds() {
-    if (this.isLoaded || !this.ctx) return
-    this.isLoaded = true
+    if (this.isLoaded || this.isLoading || !this.ctx) return
+    this.isLoading = true
 
-    // 1. Authentic cat footsteps (extracted & mastered from catwalk.mp3)
-    const grassPromises = [0, 1, 2, 3].map((i) =>
-      this.loadBuffer(`/assets/audio/grass_step_${i}.mp3?v=7`)
-    )
-    // 2. Solid wood bridge steps
-    const woodPromises = [0, 1].map((i) =>
-      this.loadBuffer(`/assets/audio/wood_step_${i}.mp3?v=7`)
-    )
-    // 3. Ground autumn leaf rustles
-    const leafPromises = [0, 1, 2, 3].map((i) =>
-      this.loadBuffer(`/assets/audio/leaf_rustle_${i}.mp3?v=7`)
-    )
-    // 4. Solid rock & boulder collision bumps
-    const rockPromises = [0, 1, 2].map((i) =>
-      this.loadBuffer(`/assets/audio/tree_bump_${i}.mp3?v=7`)
-    )
-    // 5. Calm, stretched tree canopy leaf rustles
-    const treeRustlePromises = [0, 1, 2].map((i) =>
-      this.loadBuffer(`/assets/audio/tree_rustle_${i}.mp3?v=7`)
-    )
-    // 6. Minecraft Villager 'heeenh' / 'hrrrm' idle sounds
-    const hmmPromises = [0, 1, 2].map((i) =>
-      this.loadBuffer(`/assets/audio/robot_hmm_${i}.mp3?v=8`)
-    )
-    // 7. Robot interaction/work noises
-    const sparkPromise = this.loadBuffer('/assets/audio/robot_spark.mp3?v=7')
-    const chimePromise = this.loadBuffer('/assets/audio/robot_chime.mp3?v=7')
-    const beepPromise = this.loadBuffer('/assets/audio/robot_beep.mp3?v=7')
-    const typewriterPromise = this.loadBuffer('/assets/audio/robot_typewriter.mp3?v=7')
-    const groovePromise = this.loadBuffer('/assets/audio/robot_groove.mp3?v=1')
-    // 8. Living wildlife fauna sounds
-    const frogPromise = this.loadBuffer('/assets/audio/frog_croak.mp3?v=10')
-    const birdPromise = this.loadBuffer('/assets/audio/bird_chirp.mp3?v=8')
+    try {
+      // Load movement foley first, then ambient interactions sequentially
+      const grass = await Promise.all(
+        [0, 1, 2, 3].map((i) => this.loadBuffer(`/assets/audio/grass_step_${i}.mp3?v=7`))
+      )
+      this.buffers.grass = grass.filter(Boolean)
 
-    const [grass, wood, leaf, rock, treeRustle, hmm, spark, chime, beep, typewriter, groove, frog, bird] = await Promise.all([
-      Promise.all(grassPromises),
-      Promise.all(woodPromises),
-      Promise.all(leafPromises),
-      Promise.all(rockPromises),
-      Promise.all(treeRustlePromises),
-      Promise.all(hmmPromises),
-      sparkPromise,
-      chimePromise,
-      beepPromise,
-      typewriterPromise,
-      groovePromise,
-      frogPromise,
-      birdPromise,
-    ])
+      const [wood, leaf, rock] = await Promise.all([
+        Promise.all([0, 1].map((i) => this.loadBuffer(`/assets/audio/wood_step_${i}.mp3?v=7`))),
+        Promise.all([0, 1, 2, 3].map((i) => this.loadBuffer(`/assets/audio/leaf_rustle_${i}.mp3?v=7`))),
+        Promise.all([0, 1, 2].map((i) => this.loadBuffer(`/assets/audio/tree_bump_${i}.mp3?v=7`))),
+      ])
+      this.buffers.wood = wood.filter(Boolean)
+      this.buffers.leaf = leaf.filter(Boolean)
+      this.buffers.rock = rock.filter(Boolean)
 
-    this.buffers.grass = grass.filter(Boolean)
-    this.buffers.wood = wood.filter(Boolean)
-    this.buffers.leaf = leaf.filter(Boolean)
-    this.buffers.rock = rock.filter(Boolean)
-    this.buffers.treeRustle = treeRustle.filter(Boolean)
-    this.buffers.robotHmm = hmm.filter(Boolean)
-    this.buffers.robotSpark = spark
-    this.buffers.robotChime = chime
-    this.buffers.robotBeep = beep
-    this.buffers.robotTypewriter = typewriter
-    this.buffers.robotGroove = groove
-    this.buffers.frogCroak = frog
-    this.buffers.birdChirp = bird
+      const [treeRustle, hmm, frog, bird] = await Promise.all([
+        Promise.all([0, 1, 2].map((i) => this.loadBuffer(`/assets/audio/tree_rustle_${i}.mp3?v=7`))),
+        Promise.all([0, 1, 2].map((i) => this.loadBuffer(`/assets/audio/robot_hmm_${i}.mp3?v=8`))),
+        this.loadBuffer('/assets/audio/frog_croak.mp3?v=10'),
+        this.loadBuffer('/assets/audio/bird_chirp.mp3?v=8'),
+      ])
+      this.buffers.treeRustle = treeRustle.filter(Boolean)
+      this.buffers.robotHmm = hmm.filter(Boolean)
+      this.buffers.frogCroak = frog
+      this.buffers.birdChirp = bird
+
+      const [spark, chime, beep, typewriter, groove] = await Promise.all([
+        this.loadBuffer('/assets/audio/robot_spark.mp3?v=7'),
+        this.loadBuffer('/assets/audio/robot_chime.mp3?v=7'),
+        this.loadBuffer('/assets/audio/robot_beep.mp3?v=7'),
+        this.loadBuffer('/assets/audio/robot_typewriter.mp3?v=7'),
+        this.loadBuffer('/assets/audio/robot_groove.mp3?v=1'),
+      ])
+      this.buffers.robotSpark = spark
+      this.buffers.robotChime = chime
+      this.buffers.robotBeep = beep
+      this.buffers.robotTypewriter = typewriter
+      this.buffers.robotGroove = groove
+
+      this.isLoaded = true
+    } finally {
+      this.isLoading = false
+    }
   }
 
   getVolume() {
@@ -199,8 +192,8 @@ class SFXEngine {
     }
     this.lastGrassIdx = idx
 
-    // Authentic cat paw steps extracted directly from user catwalk.mp3
-    this.playBuffer(list[idx], 0.32, 0.05)
+    // Authentic cat paw steps extracted directly from user catwalk.mp3 (-30% volume)
+    this.playBuffer(list[idx], 0.224, 0.05)
   }
 
   playWoodStep() {
@@ -218,8 +211,8 @@ class SFXEngine {
     }
     this.lastWoodIdx = idx
 
-    // Dense solid oak bridge plank sound (no hollow bamboo chime)
-    this.playBuffer(list[idx], 0.24, 0.04)
+    // Dense solid oak bridge plank sound (-30% volume)
+    this.playBuffer(list[idx], 0.168, 0.04)
   }
 
   playWood() {

@@ -28,7 +28,7 @@ export const ForestParrots = () => {
   // 1. Preload parrot textures (cache-busted v=9)
   const textures = useMemo(() => {
     return [0, 1, 2].map((i) => {
-      const tex = loader.load(`/assets/fauna/parrot_${i}.png?v=9`)
+      const tex = loader.load(`/assets/fauna/parrot_${i}.webp`)
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter

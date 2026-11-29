@@ -2,7 +2,11 @@ import React, { useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { usePortfolioStore } from '../../store/usePortfolioStore'
+import { catLivePos } from '../../store/usePortfolioStore'
+
+const _catVec = new THREE.Vector3()
+const _prevTarget = new THREE.Vector3()
+const _deltaShift = new THREE.Vector3()
 
 export const CameraManager = () => {
   const controlsRef = useRef()
@@ -10,13 +14,12 @@ export const CameraManager = () => {
   const isInitializedRef = useRef(false)
 
   useFrame((_, delta) => {
-    const catCurrentPos = usePortfolioStore.getState().catCurrentPos
-    if (!controlsRef.current || !catCurrentPos) return
+    if (!controlsRef.current) return
 
-    // Ensure catCurrentPos has valid finite coordinates
-    const catX = Number.isFinite(catCurrentPos[0]) ? catCurrentPos[0] : 2.0
-    const catZ = Number.isFinite(catCurrentPos[2]) ? catCurrentPos[2] : 1.2
-    const catVec = new THREE.Vector3(catX, 0, catZ)
+    // Read zero-allocation live cat position directly
+    const catX = Number.isFinite(catLivePos[0]) ? catLivePos[0] : 2.0
+    const catZ = Number.isFinite(catLivePos[2]) ? catLivePos[2] : 1.2
+    _catVec.set(catX, 0, catZ)
     const target = controlsRef.current.target
 
     // Auto-recover if camera or target ever has NaN coordinates
@@ -31,8 +34,8 @@ export const CameraManager = () => {
     if (!isInitializedRef.current) {
       // First frame initialization: default to exact angle centered on cat
       isInitializedRef.current = true
-      target.set(catVec.x, 0, catVec.z)
-      camera.position.set(catVec.x + 12.0, 18.0, catVec.z + 12.8)
+      target.copy(_catVec)
+      camera.position.set(_catVec.x + 12.0, 18.0, _catVec.z + 12.8)
       camera.lookAt(target)
       controlsRef.current.update()
       return
@@ -40,18 +43,18 @@ export const CameraManager = () => {
 
     // Measure target shift and apply identical shift to camera.position
     // so the camera smoothly tracks the cat at constant distance & angle!
-    const prevTarget = target.clone()
+    _prevTarget.copy(target)
     const lerpFactor = Math.min(1.0, 4.5 * delta)
-    target.lerp(catVec, lerpFactor)
+    target.lerp(_catVec, lerpFactor)
 
-    const deltaShift = target.clone().sub(prevTarget)
-    camera.position.add(deltaShift)
+    _deltaShift.copy(target).sub(_prevTarget)
+    camera.position.add(_deltaShift)
 
     // Safety distance recovery: if camera is ever pulled or glitched beyond visible bounds
     const distToTarget = camera.position.distanceTo(target)
     if (distToTarget > 52 || distToTarget < 5) {
-      camera.position.set(catVec.x + 12.0, 18.0, catVec.z + 12.8)
-      target.copy(catVec)
+      camera.position.set(_catVec.x + 12.0, 18.0, _catVec.z + 12.8)
+      target.copy(_catVec)
     }
 
     controlsRef.current.update()

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import { Html } from '@react-three/drei'
 import { usePortfolioStore } from '../../store/usePortfolioStore'
 import { WishingWell } from './WishingWell'
+import { LandmarkLabel } from './LandmarkLabel'
 
 export const DistrictResume = ({ position = [-85, 0, 78] }) => {
   const [hovered, setHovered] = useState(false)
@@ -28,24 +28,16 @@ export const DistrictResume = ({ position = [-85, 0, 78] }) => {
         document.body.style.cursor = 'auto'
       }}
     >
-      {/* 3D Storybook Ancient Wishing Well */}
       <WishingWell position={[0, 0, 0]} onInspect={handleClick} hovered={hovered} />
-
-      {/* Floating Silksong HTML Badge */}
-      <Html position={[0, 7.2, 0]} center distanceFactor={28}>
-        <div
-          className={`transition-all duration-300 transform select-none cursor-pointer ${
-            hovered ? 'scale-110 -translate-y-1' : 'opacity-90'
-          }`}
-        >
-          <div className="px-3.5 py-1.5 rounded-full silksong-card border border-amber-fire/40 flex items-center space-x-2 shadow-2xl backdrop-blur-md">
-            <span className="text-amber-fire text-xs">📜</span>
-            <span className="font-['Cinzel'] text-xs tracking-widest text-pale-bone uppercase font-bold whitespace-nowrap">
-              ◈ 02 · Experience Well ◈
-            </span>
-          </div>
-        </div>
-      </Html>
+      <LandmarkLabel
+        index="03"
+        title="Resume"
+        subtitle="Wishing Well"
+        position={[0, 7.2, 0]}
+        hovered={hovered}
+        accentColor="#8c6239"
+        onClick={handleClick}
+      />
     </group>
   )
 }
