@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react'
+import React, { useRef, useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
@@ -7,7 +7,6 @@ import * as THREE from 'three'
 import { TREE_OBSTACLES } from './obstacleData'
 import {
   RIVER_POINTS,
-  distToPolyline,
   getClosestPointOnPolyline,
   isNorthOfRiver,
   BRIDGE_WAYPOINTS,
@@ -39,7 +38,15 @@ export const CharacterCat = () => {
   const spriteMeshRef = useRef()
   const matRef = useRef()
   const shadowRef = useRef()
-  const { camera } = useThree()
+  const camera = useThree((state) => state.camera)
+  const directions = useRef(null)
+  if (directions.current === null) {
+    directions.current = {
+      camForward: new THREE.Vector3(),
+      camRight: new THREE.Vector3(),
+      moveDir: new THREE.Vector3(),
+    }
+  }
 
   // Smart waypoint pathfinding for crossing footbridge without river collision
   const waypointsRef = useRef([])
@@ -73,11 +80,9 @@ export const CharacterCat = () => {
   const setCatIsMoving = usePortfolioStore((s) => s.setCatIsMoving)
   const activeOverlay = usePortfolioStore((s) => s.activeOverlay)
 
-  const [pos, setPos] = useState(new THREE.Vector3(2.0, 0, 1.2))
-  const [isMoving, setIsMoving] = useState(false)
+  const isMoving = usePortfolioStore((s) => s.catIsMoving)
   const lastBroadcastPosRef = useRef([2.0, 0, 1.2])
   const keysPressed = useRef({})
-  const blockedKeysRef = useRef(new Set())
 
   const idleTimerRef = useRef(0)
   const currentDirRef = useRef('down') // 'down' | 'up' | 'side'
@@ -85,47 +90,30 @@ export const CharacterCat = () => {
   const facingSignRef = useRef(1)      // 1: right, -1: left
   const lastStepCadenceRef = useRef(-1) // Synchronizes footsteps
 
-  // Halt movement immediately when overlay opens, and block keys held across transition
+  // Only a fresh key press can resume movement after closing a panel.
   useEffect(() => {
     if (activeOverlay) {
-      Object.keys(keysPressed.current).forEach((k) => {
-        if (keysPressed.current[k]) {
-          blockedKeysRef.current.add(k)
-        }
-      })
       keysPressed.current = {}
       waypointsRef.current = []
       activeTargetPosRef.current = null
-      setCatTarget(null)
-      setCatIsMoving(false)
-      setIsMoving(false)
-    } else {
-      blockedKeysRef.current.clear()
     }
-  }, [activeOverlay, setCatTarget, setCatIsMoving])
+  }, [activeOverlay])
 
   // Keyboard navigation listeners (WASD & Arrows)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.repeat || usePortfolioStore.getState().activeOverlay) return
       // Ignore keystrokes when typing in inputs or textareas (e.g. Contact form)
       if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.target?.isContentEditable) {
         return
       }
-      const key = e.key.toLowerCase()
-      // If this key was held down as overlay opened, ignore repeated keydowns until cleanly released
-      if (blockedKeysRef.current.has(key)) {
-        return
-      }
-      keysPressed.current[key] = true
+      keysPressed.current[e.key.toLowerCase()] = true
     }
     const handleKeyUp = (e) => {
-      const key = e.key.toLowerCase()
-      blockedKeysRef.current.delete(key)
-      keysPressed.current[key] = false
+      keysPressed.current[e.key.toLowerCase()] = false
     }
     const handleBlur = () => {
       keysPressed.current = {}
-      blockedKeysRef.current.clear()
     }
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
@@ -137,23 +125,25 @@ export const CharacterCat = () => {
     }
   }, [])
 
-  useFrame(({ clock }, delta) => {
+  useFrame((_, delta) => {
     if (!catRef.current) return
+    const pos = catRef.current.position
+    const { camForward, camRight, moveDir } = directions.current
     if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z)) {
       pos.set(2.0, 0, 1.2)
     }
-    const speed = 12.0 * delta // Responsive movement
+    // A suspended tab can resume with seconds of elapsed time in one frame.
+    const speed = 12.0 * Math.min(delta, 0.1)
 
     // Compute Camera-Relative Movement Vectors
-    const camForward = new THREE.Vector3()
     camera.getWorldDirection(camForward)
     camForward.y = 0
     camForward.normalize()
 
     // Screen-right vector
-    const camRight = new THREE.Vector3().crossVectors(camForward, new THREE.Vector3(0, 1, 0)).normalize()
+    camRight.set(-camForward.z, 0, camForward.x)
 
-    const moveDir = new THREE.Vector3()
+    moveDir.set(0, 0, 0)
     const keys = keysPressed.current
 
     if (keys['w'] || keys['arrowup']) {
@@ -185,10 +175,10 @@ export const CharacterCat = () => {
     let moving = false
 
     // 1. Keyboard movement priority
-    if (moveDir.lengthSq() > 0.001) {
+    if (!activeOverlay && moveDir.lengthSq() > 0.001) {
       moving = true
       if (catTarget) setCatTarget(null)
-      waypointsRef.current = []
+      waypointsRef.current.length = 0
       activeTargetPosRef.current = null
 
       moveDir.normalize()
@@ -353,7 +343,7 @@ export const CharacterCat = () => {
         pos.x = 30.0 + (localX * cosB + clampedZ * sinB)
         pos.z = -26.5 + (-localX * sinB + clampedZ * cosB)
       }
-    } else {
+    } else if (moving) {
       // River water collision pushout
       const { x: rx, z: rz, dist: riverDist } = getClosestPointOnPolyline(pos.x, pos.z, RIVER_POINTS)
       const riverMargin = 5.8
@@ -393,8 +383,6 @@ export const CharacterCat = () => {
     const bridgeElevation = onBridge ? (0.18 + 0.52 * (1.0 - normX * normX)) : 0.0
     pos.y = onBridge ? bridgeElevation : THREE.MathUtils.lerp(pos.y, 0.0, 0.28)
 
-    catRef.current.position.copy(pos)
-
     // Update zero-allocation live position for 60fps 3D readers
     catLivePos[0] = pos.x
     catLivePos[1] = pos.y
@@ -402,8 +390,7 @@ export const CharacterCat = () => {
 
     const wasMoving = usePortfolioStore.getState().catIsMoving
     if (wasMoving !== moving) {
-      usePortfolioStore.setState({ catIsMoving: moving })
-      setIsMoving(moving)
+      setCatIsMoving(moving)
     }
 
     // Throttle React HUD state broadcasts (~7-9 Hz while moving + exact sync on stop)
@@ -534,7 +521,7 @@ export const CharacterCat = () => {
       )}
 
       {/* The Charming 2D Animated Black Traveler Cat */}
-      <group ref={catRef} position={[pos.x, 0, pos.z]}>
+      <group ref={catRef} position={[2.0, 0, 1.2]}>
         {/* Soft Contact Shadow on Ground & Wooden Bridge Deck */}
         <mesh
           ref={shadowRef}
