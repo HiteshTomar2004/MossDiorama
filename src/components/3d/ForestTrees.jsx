@@ -50,7 +50,7 @@ function createBillboardMaterial(texture) {
   return mat
 }
 
-// Interactive Wobbly Tree Billboard Material (Wayfinder tree flex & wobble!)
+// Interactive Wobbly Tree Billboard Material
 function createWobblyTreeBillboardMaterial(texture, uniforms) {
   const mat = new THREE.MeshBasicMaterial({
     map: texture,
@@ -86,7 +86,7 @@ function createWobblyTreeBillboardMaterial(texture, uniforms) {
         float windPhase = time * 2.2 + instanceWorldPos.x * 0.08 + instanceWorldPos.z * 0.08;
         float windSway = (sin(windPhase) * 0.22 + sin(windPhase * 1.7 + 0.5) * 0.10) * flex * instScale;
 
-        // 2. Interactive Cat phase-through wobble (Wayfinder tree interaction!)
+        // 2. Interactive Cat phase-through wobble
         vec2 toCat = instanceWorldPos.xz - catPos.xz;
         float distToCat = length(toCat);
         // Brush zone when cat is within 3.5 units
@@ -120,383 +120,6 @@ function makeCanvasTex(canvas) {
   tex.minFilter = THREE.LinearMipmapLinearFilter
   tex.generateMipmaps = true
   return tex
-}
-
-// ─────────────────────────────────────────────────────────────────
-// Authentic Wayfinder Tree Texture Generators
-// Directly modeled after in-game screenshots media_1789155563623.jpg & media_1789155597530.png
-// ─────────────────────────────────────────────────────────────────
-
-// Tree 1: Iconic Bulbous Orange Gouache Autumn Tree (media_1789155563623.jpg)
-function createWayfinderGouacheOrangeTree() {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 640
-  const g = c.getContext('2d')
-  g.clearRect(0, 0, 512, 640)
-
-  // 1. Large Bulbous Egg/Rounded Gouache Canopy
-  const cx = 256, cy = 250, rx = 185, ry = 220
-  g.save()
-  g.beginPath()
-  g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2)
-  g.clip()
-
-  // Base warm coral/orange wash
-  g.fillStyle = '#ea580c'
-  g.fillRect(0, 0, 512, 640)
-
-  // Curved horizontal painterly gouache bands
-  const bands = [
-    { y: 70, h: 50, col: '#fb923c' },
-    { y: 130, h: 65, col: '#f97316' },
-    { y: 210, h: 55, col: '#ea580c' },
-    { y: 275, h: 70, col: '#f97316' },
-    { y: 355, h: 65, col: '#ea580c' },
-    { y: 430, h: 55, col: '#c2410c' },
-  ]
-
-  bands.forEach((b) => {
-    g.fillStyle = b.col
-    g.beginPath()
-    g.ellipse(cx, b.y + b.h / 2, rx * 1.15, b.h * 0.75, 0.08, 0, Math.PI * 2)
-    g.fill()
-  })
-
-  // Soft chalky peach highlight stroke curved across top-right
-  g.strokeStyle = 'rgba(254, 215, 170, 0.75)'
-  g.lineWidth = 14
-  g.lineCap = 'round'
-  g.beginPath()
-  g.arc(cx + 20, cy - 30, rx * 0.78, -Math.PI * 0.45, -Math.PI * 0.1)
-  g.stroke()
-
-  g.restore()
-
-  // 2. Thick Central Dark Timber Trunk
-  g.strokeStyle = '#24140c'
-  g.fillStyle = '#24140c'
-  g.lineWidth = 18
-  g.lineCap = 'round'
-  g.lineJoin = 'round'
-
-  g.beginPath()
-  g.moveTo(cx, 620)
-  g.lineTo(cx, 55)
-  g.stroke()
-
-  // 3. Signature Wayfinder Perpendicular Hatch Branches
-  const drawHatchBranch = (yStart, len, angleRad, tickCount = 6) => {
-    const cosA = Math.cos(angleRad)
-    const sinA = Math.sin(angleRad)
-    const endX = cx + cosA * len
-    const endY = yStart + sinA * len
-
-    // Main limb
-    g.lineWidth = 10
-    g.beginPath()
-    g.moveTo(cx, yStart)
-    g.lineTo(endX, endY)
-    g.stroke()
-
-    // Perpendicular ticks
-    g.lineWidth = 5.5
-    const perpX = -sinA * 13
-    const perpY = cosA * 13
-
-    for (let i = 1; i <= tickCount; i++) {
-      const t = i / (tickCount + 0.6)
-      const px = cx + cosA * len * t
-      const py = yStart + sinA * len * t
-      g.beginPath()
-      g.moveTo(px, py)
-      g.lineTo(px + perpX, py + perpY)
-      g.stroke()
-    }
-  }
-
-  // Draw 5 tiers of horizontal hatch branches extending across the gouache canopy
-  drawHatchBranch(120, 105, -0.05, 4)
-  drawHatchBranch(140, 115, Math.PI + 0.05, 4)
-  drawHatchBranch(200, 140, 0.05, 6)
-  drawHatchBranch(220, 150, Math.PI - 0.05, 6)
-  drawHatchBranch(290, 155, -0.08, 7)
-  drawHatchBranch(310, 160, Math.PI + 0.08, 7)
-  drawHatchBranch(380, 145, 0.05, 6)
-  drawHatchBranch(400, 140, Math.PI - 0.05, 6)
-
-  return makeCanvasTex(c)
-}
-
-// Tree 2: Wayfinder Tiered "Bone-Branch" Conifer (media_1789155563623.jpg)
-function createWayfinderBranchingPine() {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 640
-  const g = c.getContext('2d')
-  g.clearRect(0, 0, 512, 640)
-
-  const cx = 256
-
-  // 1. Translucent Olive/Sage Needle Tufts on Tiers
-  const drawNeedleClump = (x, y, w, h) => {
-    g.fillStyle = 'rgba(100, 128, 62, 0.82)'
-    g.beginPath()
-    g.ellipse(x, y, w, h, -0.05, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = 'rgba(130, 162, 82, 0.70)'
-    g.beginPath()
-    g.ellipse(x - 2, y - 3, w * 0.65, h * 0.6, -0.1, 0, Math.PI * 2)
-    g.fill()
-  }
-
-  drawNeedleClump(cx - 75, 430, 65, 22)
-  drawNeedleClump(cx + 80, 420, 70, 24)
-  drawNeedleClump(cx - 65, 340, 55, 20)
-  drawNeedleClump(cx + 60, 335, 60, 22)
-  drawNeedleClump(cx - 50, 255, 45, 18)
-  drawNeedleClump(cx + 50, 250, 48, 18)
-  drawNeedleClump(cx - 35, 180, 35, 16)
-  drawNeedleClump(cx + 38, 175, 38, 16)
-
-  // 2. Central Dark Wood Trunk
-  g.strokeStyle = '#25160d'
-  g.fillStyle = '#25160d'
-  g.lineWidth = 17
-  g.lineCap = 'round'
-  g.lineJoin = 'round'
-
-  g.beginPath()
-  g.moveTo(cx, 620)
-  g.lineTo(cx, 75)
-  g.stroke()
-
-  // 3. Tiered Branches with Perpendicular Hatch Twigs (Wayfinder Bone-Branch signature)
-  const drawBranchPair = (y, spanL, spanR, angleUpDeg = 10, ticks = 5) => {
-    const rad = (angleUpDeg * Math.PI) / 180
-
-    // Left branch
-    g.lineWidth = 10
-    g.beginPath()
-    g.moveTo(cx, y)
-    g.lineTo(cx - spanL, y - Math.sin(rad) * spanL)
-    g.stroke()
-
-    // Right branch
-    g.beginPath()
-    g.moveTo(cx, y)
-    g.lineTo(cx + spanR, y - Math.sin(rad) * spanR)
-    g.stroke()
-
-    // Ticks on left
-    g.lineWidth = 5
-    for (let i = 1; i <= ticks; i++) {
-      const t = i / (ticks + 0.5)
-      const bx = cx - spanL * t
-      const by = y - Math.sin(rad) * spanL * t
-      g.beginPath()
-      g.moveTo(bx, by)
-      g.lineTo(bx + Math.sin(rad) * 14, by - Math.cos(rad) * 14)
-      g.stroke()
-    }
-
-    // Ticks on right
-    for (let i = 1; i <= ticks; i++) {
-      const t = i / (ticks + 0.5)
-      const bx = cx + spanR * t
-      const by = y - Math.sin(rad) * spanR * t
-      g.beginPath()
-      g.moveTo(bx, by)
-      g.lineTo(bx - Math.sin(rad) * 14, by - Math.cos(rad) * 14)
-      g.stroke()
-    }
-  }
-
-  drawBranchPair(490, 160, 165, 12, 6)
-  drawBranchPair(410, 140, 145, 14, 5)
-  drawBranchPair(330, 120, 125, 15, 5)
-  drawBranchPair(250, 95, 100, 16, 4)
-  drawBranchPair(180, 75, 78, 18, 3)
-  drawBranchPair(125, 50, 52, 20, 2)
-
-  // Top fork
-  g.lineWidth = 8
-  g.beginPath()
-  g.moveTo(cx, 85); g.lineTo(cx - 20, 45)
-  g.moveTo(cx, 85); g.lineTo(cx + 20, 45)
-  g.stroke()
-
-  return makeCanvasTex(c)
-}
-
-// Tree 3: Geometric Triangular Pine with Chalk-White Border (media_1789155597530.png)
-function createWayfinderTriangularPine() {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 640
-  const g = c.getContext('2d')
-  g.clearRect(0, 0, 512, 640)
-
-  const cx = 256
-  const topY = 75
-  const botY = 485
-  const halfW = 125
-
-  // 1. Painted Olive Triangle Body
-  g.fillStyle = '#65753e'
-  g.beginPath()
-  g.moveTo(cx, topY)
-  g.lineTo(cx + halfW, botY)
-  g.lineTo(cx - halfW, botY)
-  g.closePath()
-  g.fill()
-
-  // Inner subtle shadow facet on right side
-  g.fillStyle = 'rgba(68, 80, 42, 0.40)'
-  g.beginPath()
-  g.moveTo(cx, topY)
-  g.lineTo(cx + halfW, botY)
-  g.lineTo(cx, botY)
-  g.closePath()
-  g.fill()
-
-  // 2. Crisp Painted Chalk-White Border Outline (Directly from screenshot!)
-  g.strokeStyle = '#f8fafc'
-  g.lineWidth = 14
-  g.lineJoin = 'round'
-  g.lineCap = 'round'
-  g.beginPath()
-  g.moveTo(cx, topY)
-  g.lineTo(cx + halfW, botY)
-  g.lineTo(cx - halfW, botY)
-  g.closePath()
-  g.stroke()
-
-  // 3. Prominent Dark Wood Center Trunk
-  g.strokeStyle = '#26170e'
-  g.lineWidth = 17
-  g.lineCap = 'round'
-  g.beginPath()
-  g.moveTo(cx, 620)
-  g.lineTo(cx, topY + 30)
-  g.stroke()
-
-  // 4. Diagonal Interior Branches reaching toward triangle edges
-  g.lineWidth = 9
-  g.beginPath()
-  // Lower branches
-  g.moveTo(cx, 440); g.lineTo(cx - 75, 400)
-  g.moveTo(cx, 410); g.lineTo(cx + 80, 365)
-  // Mid branches
-  g.moveTo(cx, 340); g.lineTo(cx - 65, 305)
-  g.moveTo(cx, 305); g.lineTo(cx + 60, 275)
-  // Upper branches
-  g.moveTo(cx, 240); g.lineTo(cx - 45, 215)
-  g.moveTo(cx, 210); g.lineTo(cx + 40, 185)
-  g.stroke()
-
-  // Horizontal Ground Foot Bar (as seen in screenshot media_1789155597530.png)
-  g.lineWidth = 14
-  g.beginPath()
-  g.moveTo(cx - 55, 620)
-  g.lineTo(cx + 55, 620)
-  g.stroke()
-
-  return makeCanvasTex(c)
-}
-
-// Tree 4: Golden Autumn Gouache Tree (Yellow/Butterscotch variation)
-function createWayfinderGoldenGouacheTree() {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 640
-  const g = c.getContext('2d')
-  g.clearRect(0, 0, 512, 640)
-
-  const cx = 256, cy = 250, rx = 180, ry = 215
-  g.save()
-  g.beginPath()
-  g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2)
-  g.clip()
-
-  // Base golden ochre wash
-  g.fillStyle = '#d97706'
-  g.fillRect(0, 0, 512, 640)
-
-  // Curved horizontal bands in buttercup yellow and amber
-  const bands = [
-    { y: 70, h: 50, col: '#fef08a' },
-    { y: 130, h: 65, col: '#facc15' },
-    { y: 210, h: 55, col: '#f59e0b' },
-    { y: 275, h: 70, col: '#d97706' },
-    { y: 355, h: 65, col: '#b45309' },
-    { y: 430, h: 55, col: '#92400e' },
-  ]
-
-  bands.forEach((b) => {
-    g.fillStyle = b.col
-    g.beginPath()
-    g.ellipse(cx, b.y + b.h / 2, rx * 1.15, b.h * 0.75, 0.08, 0, Math.PI * 2)
-    g.fill()
-  })
-
-  // Soft butter highlight stroke
-  g.strokeStyle = 'rgba(254, 240, 138, 0.8)'
-  g.lineWidth = 14
-  g.lineCap = 'round'
-  g.beginPath()
-  g.arc(cx + 20, cy - 30, rx * 0.78, -Math.PI * 0.45, -Math.PI * 0.1)
-  g.stroke()
-
-  g.restore()
-
-  // Trunk & Branches
-  g.strokeStyle = '#26170e'
-  g.lineWidth = 18
-  g.lineCap = 'round'
-  g.lineJoin = 'round'
-
-  g.beginPath()
-  g.moveTo(cx, 620)
-  g.lineTo(cx, 55)
-  g.stroke()
-
-  const drawHatchBranch = (yStart, len, angleRad, tickCount = 6) => {
-    const cosA = Math.cos(angleRad)
-    const sinA = Math.sin(angleRad)
-    const endX = cx + cosA * len
-    const endY = yStart + sinA * len
-
-    g.lineWidth = 10
-    g.beginPath()
-    g.moveTo(cx, yStart)
-    g.lineTo(endX, endY)
-    g.stroke()
-
-    g.lineWidth = 5.5
-    const perpX = -sinA * 13
-    const perpY = cosA * 13
-
-    for (let i = 1; i <= tickCount; i++) {
-      const t = i / (tickCount + 0.6)
-      const px = cx + cosA * len * t
-      const py = yStart + sinA * len * t
-      g.beginPath()
-      g.moveTo(px, py)
-      g.lineTo(px + perpX, py + perpY)
-      g.stroke()
-    }
-  }
-
-  drawHatchBranch(130, 100, -0.05, 4)
-  drawHatchBranch(150, 110, Math.PI + 0.05, 4)
-  drawHatchBranch(210, 135, 0.05, 6)
-  drawHatchBranch(230, 145, Math.PI - 0.05, 6)
-  drawHatchBranch(300, 150, -0.08, 7)
-  drawHatchBranch(320, 155, Math.PI + 0.08, 7)
-  drawHatchBranch(390, 140, 0.05, 6)
-
-  return makeCanvasTex(c)
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -612,11 +235,11 @@ function createWayfinderRoundBoulder() {
 // ─────────────────────────────────────────────────────────────────
 // Tree & Boulder Definitions
 // ─────────────────────────────────────────────────────────────────
-const WAYFINDER_TREE_DEFS = [
-  { url: '/assets/trees/tree_orange_gouache.webp', w: 7.6, h: 10.8 },
-  { url: '/assets/trees/tree_triangular_pine.webp', w: 3.8, h: 12.0 },
-  { url: '/assets/trees/tree_tiered_conifer.webp', w: 8.6, h: 10.6 },
-  { url: '/assets/trees/tree_golden_gouache.webp', w: 7.6, h: 10.8 },
+const TREE_DEFS = [
+  { url: '/assets/trees/ember.webp', w: 7.6, h: 10.8 },
+  { url: '/assets/trees/juniper.webp', w: 3.8, h: 12.0 },
+  { url: '/assets/trees/cloud.webp', w: 8.6, h: 10.6 },
+  { url: '/assets/trees/honey.webp', w: 7.6, h: 10.8 },
 ]
 
 const WAYFINDER_BOULDER_DEFS = [
@@ -764,16 +387,16 @@ const InstancedShadowGroup = ({ instances }) => {
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Main Wayfinder Forest Trees & Boulders Component
+// Main Forest Trees & Boulders Component
 // ─────────────────────────────────────────────────────────────────
 export const ForestTrees = () => {
-  // Pre-generate tree textures, geometries, materials using AI-generated transparent PNGs
+  // Use the preloaded transparent sprites drawn in art/woodland.js
   const { treeMaterials, treeGeometries } = useMemo(() => {
-    const mats = WAYFINDER_TREE_DEFS.map((d) => {
+    const mats = TREE_DEFS.map((d) => {
       const tex = getCachedTexture(d.url)
       return createWobblyTreeBillboardMaterial(tex, treeUniforms)
     })
-    const geos = WAYFINDER_TREE_DEFS.map((d) => {
+    const geos = TREE_DEFS.map((d) => {
       const geo = new THREE.PlaneGeometry(d.w, d.h)
       geo.translate(0, d.h * 0.48, 0)
       return geo
@@ -802,7 +425,7 @@ export const ForestTrees = () => {
   // Phase-through trees: zero collision pushout so player can walk through trees and wobble them!
   // Solid boulders: physical hitboxes preserved!
   const { treeBuckets, boulderBuckets, allShadowInstances, allTreePositions } = useMemo(() => {
-    const tBuckets = Array.from({ length: WAYFINDER_TREE_DEFS.length }, () => [])
+    const tBuckets = Array.from({ length: TREE_DEFS.length }, () => [])
     const bBuckets = Array.from({ length: WAYFINDER_BOULDER_DEFS.length }, () => [])
     const shadows = []
     const allTreePositions = []
@@ -810,7 +433,7 @@ export const ForestTrees = () => {
     TREE_OBSTACLES.length = 0
 
     const addTree = (typeIdx, [x, z], scale = 1.0) => {
-      const tIdx = typeIdx % WAYFINDER_TREE_DEFS.length
+      const tIdx = typeIdx % TREE_DEFS.length
       tBuckets[tIdx].push({ pos: [x, z], scale })
       shadows.push({ pos: [x, z], scale })
       allTreePositions.push({ x, z, r: 2.8 * scale })
@@ -853,7 +476,7 @@ export const ForestTrees = () => {
       // 0B. Campfire Southeast Framing Copse (Shifted outward to keep spawn clearings & signs unobstructed!)
       { cx: 26.0, cz: 14.0, trees: [{ type: 3, dx: 0, dz: 0, s: 1.02 }, { type: 1, dx: -7.5, dz: 8.5, s: 0.98 }] },
 
-      // 1. West Meadow Copse (Orange Gouache + Tiered Conifer)
+      // 1. West Meadow Copse (Ember + Cloud)
       { cx: -48, cz: -18, trees: [{ type: 0, dx: 0, dz: 0, s: 1.05 }, { type: 2, dx: 8.5, dz: -7.5, s: 0.95 }] },
       // 2. Far West Copse near Blog
       { cx: -82, cz: -15, trees: [{ type: 3, dx: 0, dz: 0, s: 1.0 }, { type: 1, dx: -7.5, dz: 8.5, s: 1.05 }] },
@@ -990,10 +613,10 @@ export const ForestTrees = () => {
       {/* 1. All Contact Shadows rendered in a Single GPU Draw Call */}
       <InstancedShadowGroup instances={allShadowInstances} />
 
-      {/* 2. Authentic Wayfinder Tree Types (GPU Instanced) */}
+      {/* 2. Woodland tree sprites (GPU Instanced) */}
       {treeBuckets.map((instances, idx) => (
         <InstancedMeshGroup
-          key={`wayfinder-tree-${idx}`}
+          key={`woodland-tree-${idx}`}
           geometry={treeGeometries[idx]}
           material={treeMaterials[idx]}
           instances={instances}

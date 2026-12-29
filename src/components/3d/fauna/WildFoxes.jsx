@@ -1,3 +1,4 @@
+import { FOX_FRAMES } from './foxAnimation'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
@@ -29,10 +30,10 @@ const FOX_SPAWNS = [
 export const WildFoxes = () => {
   const loader = useMemo(() => new THREE.TextureLoader(), [])
 
-  // 1. Preload sleeping and sitting fox textures (cache-busted v=9)
+  // 1. Preload resting and watchful fox textures
   const sleepTextures = useMemo(() => {
-    return [0, 1].map((i) => {
-      const tex = loader.load(`/assets/fauna/fox_sleep_${i}.webp`)
+    return [0, 3].map((i) => {
+      const tex = loader.load(FOX_FRAMES[i])
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter
@@ -41,8 +42,8 @@ export const WildFoxes = () => {
   }, [loader])
 
   const sitTextures = useMemo(() => {
-    return [0, 1].map((i) => {
-      const tex = loader.load(`/assets/fauna/fox_sit_${i}.webp`)
+    return [10, 13].map((i) => {
+      const tex = loader.load(FOX_FRAMES[i])
       tex.colorSpace = THREE.SRGBColorSpace
       tex.magFilter = THREE.LinearFilter
       tex.minFilter = THREE.LinearMipmapLinearFilter

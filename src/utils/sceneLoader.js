@@ -1,3 +1,4 @@
+import { FOX_FRAMES } from '../components/3d/fauna/foxAnimation'
 import { usePortfolioStore } from '../store/usePortfolioStore'
 import { CURATED_TRACKS } from '../data/musicData'
 import { sfx } from './sfxPlayer'
@@ -32,10 +33,10 @@ const CLEARING_SPRITES = [
 
 // Stage 3: Trees & meadow flora
 const FOREST_SPRITES = [
-  '/assets/trees/tree_orange_gouache.webp',
-  '/assets/trees/tree_triangular_pine.webp',
-  '/assets/trees/tree_tiered_conifer.webp',
-  '/assets/trees/tree_golden_gouache.webp',
+  '/assets/trees/ember.webp',
+  '/assets/trees/juniper.webp',
+  '/assets/trees/cloud.webp',
+  '/assets/trees/honey.webp',
   '/assets/props/rock_standing_stone.webp',
   '/assets/props/rock_moss_boulder.webp',
   '/assets/props/flower_red_bell.webp',
@@ -74,8 +75,7 @@ const LANDMARK_AND_FAUNA_SPRITES = [
   ...[0, 1, 2].map((i) => `/assets/fauna/fish_black_${i}.webp`),
   ...[0, 1, 2, 3].map((i) => `/assets/fauna/frog_${i}.webp`),
   ...[0, 1, 2, 3].map((i) => `/assets/fauna/parrot_${i}.webp`),
-  '/assets/fauna/fox_sleep_0.webp',
-  '/assets/fauna/fox_sit_0.webp',
+  ...FOX_FRAMES,
   '/assets/props/susanoo_guardian.webp',
 ]
 

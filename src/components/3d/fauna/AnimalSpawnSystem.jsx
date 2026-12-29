@@ -1,3 +1,4 @@
+import { advanceFox, createFoxState, FOX_FRAMES } from './foxAnimation'
 import { Billboard } from '@react-three/drei'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -13,7 +14,7 @@ import { getCachedTexture } from '../../../utils/textureCache'
  * 1. River Koi: Swimming head-first downstream in current direction (180° flipped)
  * 2. Riverbank Frogs: On dry riverbank stones with cute water-droplet/guiro croak & hops
  * 3. Wayfinder-Style Songbirds: Perched on rails & benches, gentle idle bob, 2-frame wing flutter & chirp on approach
- * 4. Wayfinder-Style Curled Foxes: Curled sleeping bean silhouette on ground; wakes up with big cartoon eye when cat approaches
+ * 4. Russet foxes raise their heads when the traveler approaches.
  */
 
 const FISH_CONFIGS = [
@@ -105,7 +106,7 @@ const BIRD_PERCHES = [
 
 const FOX_SPAWNS = [
   // Widely dispersed solitary wilderness foxes (spaced ~40+ units apart, zero bundling)
-  { pos: [-35.0, 0.05, -67.0], width: 3.0, height: 1.9 },   // North Copse shady roots
+  { pos: [-35.0, 0.05, -67.0], width: 3.0, height: 1.9, faceRight: true }, // Face away from the trunk
   { pos: [38.0, 0.05, -106.0], width: 3.0, height: 1.9 },   // Pine canopy east of monolith
   { pos: [64.0, 0.05, -57.0], width: 2.95, height: 1.85 },  // Northeast Riverside Copse
   { pos: [-105.0, 0.05, -82.0], width: 3.1, height: 1.95 }, // Northwest Far Rim pine
@@ -141,8 +142,7 @@ export const AnimalSpawnSystem = () => {
     () => [0, 1, 2, 3].map((i) => getCachedTexture(`/assets/fauna/parrot_${i}.webp`)),
     []
   )
-  const foxSleepTex = useMemo(() => getCachedTexture('/assets/fauna/fox_sleep_0.webp'), [])
-  const foxAwakeTex = useMemo(() => getCachedTexture('/assets/fauna/fox_sit_0.webp'), [])
+  const foxTextures = useMemo(() => FOX_FRAMES.map(url => getCachedTexture(url)), [])
 
   // Build river spline curve
   const riverCurve = useMemo(() => {
@@ -199,12 +199,10 @@ export const AnimalSpawnSystem = () => {
 
   // Foxes
   const foxMatRefs = useRef([])
-  const foxStates = useRef(
-    FOX_SPAWNS.map(() => ({
-      isAwake: false,
-      awakeTimer: 0,
-    }))
-  )
+  const foxStates = useRef(null)
+  if (foxStates.current === null) {
+    foxStates.current = FOX_SPAWNS.map((_, index) => createFoxState(index))
+  }
 
   // ──────────────────────────────────────────────
   // 3. Main Fauna Update Loop (useFrame)
@@ -454,36 +452,15 @@ export const AnimalSpawnSystem = () => {
     })
 
     // ──────────────────────────────────────────────
-    // D. Wayfinder-Style Curled Foxes: Sleep & Eye Open on Approach
+    // D. Fox flipbook
     // ──────────────────────────────────────────────
     FOX_SPAWNS.forEach((spawn, idx) => {
-      if (Math.abs(px - spawn.pos[0]) > 54 || Math.abs(pz - spawn.pos[2]) > 54) return
-      let st = foxStates.current[idx]
-      if (!st) {
-        st = { isAwake: false, awakeTimer: 0 }
-        foxStates.current[idx] = st
-      }
       const mat = foxMatRefs.current[idx]
       if (!mat) return
-
       const dx = px - spawn.pos[0]
       const dz = pz - spawn.pos[2]
-      // Fast AABB rejection before hypotenuse check
-      const isNear = Math.abs(dx) <= 7.2 && Math.abs(dz) <= 7.2 && (dx * dx + dz * dz < 52.0)
-
-      // If cat is near (< 7.2 units), fox wakes up and opens its eye to watch the player!
-      if (isNear) {
-        st.isAwake = true
-        st.awakeTimer = 2.0 // Keep awake for 2.0s after cat moves away
-      } else {
-        if (st.awakeTimer > 0) {
-          st.awakeTimer -= delta
-        } else {
-          st.isAwake = false
-        }
-      }
-
-      const targetTex = st.isAwake ? foxAwakeTex : foxSleepTex
+      const frame = advanceFox(foxStates.current[idx], dx * dx + dz * dz < 52, delta)
+      const targetTex = foxTextures[frame]
       if (mat.map !== targetTex) {
         mat.map = targetTex
       }
@@ -595,7 +572,7 @@ export const AnimalSpawnSystem = () => {
         </Billboard>
       ))}
 
-      {/* 4. Wayfinder-Style Curled Foxes (Sleeping with 'z', eye opens when approached) */}
+      {/* 4. Russet foxes */}
       {FOX_SPAWNS.map((spawn, idx) => (
         <group key={`fox-${idx}`} position={spawn.pos}>
           {/* Soft Ground Contact Shadow (matches flat curled baseline) */}
@@ -614,7 +591,7 @@ export const AnimalSpawnSystem = () => {
             />
           </mesh>
 
-          {/* 2D Billboard Curled Fox */}
+          {/* 2D billboard fox */}
           <Billboard
             follow
             lockX={false}
@@ -622,11 +599,11 @@ export const AnimalSpawnSystem = () => {
             lockZ={false}
             position={[0, spawn.height * 0.48, 0]}
           >
-            <mesh renderOrder={15}>
+            <mesh renderOrder={15} scale-x={spawn.faceRight ? -1 : 1}>
               <planeGeometry args={[spawn.width, spawn.height]} />
               <meshBasicMaterial
                 ref={(el) => (foxMatRefs.current[idx] = el)}
-                map={foxSleepTex}
+                map={foxTextures[0]}
                 transparent
                 alphaTest={0.06}
                 depthWrite={false}
