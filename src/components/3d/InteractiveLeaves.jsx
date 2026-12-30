@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react'
+import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { catLivePos } from '../../store/usePortfolioStore'
@@ -267,16 +267,17 @@ export const InteractiveLeaves = () => {
             alphaTest: 0.04,
             depthWrite: false,
             side: THREE.DoubleSide,
+            forceSinglePass: true,
           })
       ),
     [textures]
   )
 
   const meshRefs = useRef([])
-  const statesRef = useRef([])
+  const simulation = useRef(null)
 
   // Generate dynamic golden leaves distributed along campfire glade & trails
-  const leaves = useMemo(() => {
+  const { states, batches } = useMemo(() => {
     const list = []
 
     const addLeaf = (x, z, groundElevation = 0.055) => {
@@ -343,30 +344,57 @@ export const InteractiveLeaves = () => {
       }
     })
 
-    statesRef.current = list.map((leaf) => ({
-      currentPos: new THREE.Vector3(...leaf.initialPos),
-      baseY: leaf.initialPos[1],
-      vel: new THREE.Vector3(0, 0, 0),
-      rot: new THREE.Euler(...leaf.initialRot),
-      rotVel: new THREE.Vector3(0, 0, 0),
-      isAirborne: false,
-      flutterSeed: Math.random() * 100,
-      hasInteracted: false,
-    }))
-
-    return list
+    // Keep each texture batch local so distant trails can still be culled.
+    const cells = new Map()
+    const states = list.map((leaf) => {
+      const [x, y, z] = leaf.initialPos
+      const key = `${leaf.textureIndex}:${Math.round(x / 40)}:${Math.round(z / 40)}`
+      if (!cells.has(key)) {
+        cells.set(key, { index: cells.size, texture: leaf.textureIndex, count: 0 })
+      }
+      const batch = cells.get(key)
+      return {
+        batch: batch.index,
+        slot: batch.count++,
+        scale: leaf.initialScale,
+        currentPos: new THREE.Vector3(x, y, z),
+        baseY: y,
+        vel: new THREE.Vector3(),
+        rot: new THREE.Euler(...leaf.initialRot),
+        rotVel: new THREE.Vector3(),
+        isAirborne: false,
+        flutterSeed: Math.random() * 100,
+        hasInteracted: false,
+      }
+    })
+    return { states, batches: [...cells.values()] }
   }, [textures])
+
+  useLayoutEffect(() => {
+    const transform = new THREE.Object3D()
+    simulation.current = { transform, states }
+    for (const st of states) {
+      transform.position.copy(st.currentPos)
+      transform.rotation.copy(st.rot)
+      transform.scale.setScalar(st.scale)
+      transform.updateMatrix()
+      meshRefs.current[st.batch].setMatrixAt(st.slot, transform.matrix)
+    }
+    for (const mesh of meshRefs.current) {
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.computeBoundingSphere()
+      mesh.boundingSphere.radius += 4
+    }
+  }, [states])
 
   useFrame(({ clock }, delta) => {
     const px = catLivePos[0]
     const pz = catLivePos[2]
     const t = clock.getElapsedTime()
-    const states = statesRef.current
+    const { states: activeLeaves, transform } = simulation.current
 
-    for (let i = 0; i < states.length; i++) {
-      const st = states[i]
-      const mesh = meshRefs.current[i]
-      if (!mesh) continue
+    for (let i = 0; i < activeLeaves.length; i++) {
+      const st = activeLeaves[i]
 
       if (!st.isAirborne) {
         const dx = px - st.currentPos.x
@@ -425,22 +453,27 @@ export const InteractiveLeaves = () => {
         st.isAirborne = false
       }
 
-      mesh.position.copy(st.currentPos)
-      mesh.rotation.copy(st.rot)
+      const mesh = meshRefs.current[st.batch]
+      transform.position.copy(st.currentPos)
+      transform.rotation.copy(st.rot)
+      transform.scale.setScalar(st.scale)
+      transform.updateMatrix()
+      mesh.setMatrixAt(st.slot, transform.matrix)
+      mesh.instanceMatrix.needsUpdate = true
+      if (!st.isAirborne) {
+        mesh.computeBoundingSphere()
+        mesh.boundingSphere.radius += 4
+      }
     }
   })
 
   return (
     <group>
-      {leaves.map((leaf, idx) => (
-        <mesh
-          key={idx}
-          ref={(el) => (meshRefs.current[idx] = el)}
-          position={leaf.initialPos}
-          rotation={leaf.initialRot}
-          scale={[leaf.initialScale, leaf.initialScale, leaf.initialScale]}
-          geometry={sharedGeometry}
-          material={sharedMaterials[leaf.textureIndex]}
+      {batches.map(({ index, texture, count }) => (
+        <instancedMesh
+          key={index}
+          ref={(el) => (meshRefs.current[index] = el)}
+          args={[sharedGeometry, sharedMaterials[texture], count]}
         />
       ))}
     </group>

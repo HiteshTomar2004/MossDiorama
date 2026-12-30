@@ -26,6 +26,7 @@ function createBillboardMaterial(texture) {
     transparent: true,
     alphaTest: 0.05,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     depthWrite: true,
   })
 
@@ -57,6 +58,7 @@ function createWobblyTreeBillboardMaterial(texture, uniforms) {
     transparent: true,
     alphaTest: 0.05,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     depthWrite: true,
   })
 
@@ -315,7 +317,8 @@ const QuadrantShadowChunk = ({ geometry, material, instances }) => {
     const dummy = new THREE.Object3D()
     instances.forEach((inst, i) => {
       dummy.position.set(inst.pos[0], 0.02, inst.pos[1])
-      dummy.scale.set(inst.scale, 1, inst.scale)
+      dummy.scale.set(inst.width * inst.scale, 1, inst.length * inst.scale)
+      dummy.rotation.y = Math.atan2(45, 35)
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
     })
@@ -336,28 +339,33 @@ const QuadrantShadowChunk = ({ geometry, material, instances }) => {
   )
 }
 
-// Diagonal Cast Shadows (As seen in media_1789155563623.jpg & media_1789155597530.png)
+// The texture's foot is the instance origin. Local -Z points away from the sun.
 const InstancedShadowGroup = ({ instances }) => {
   const shadowGeo = useMemo(() => {
-    // Elongated diagonal oval shadow geometry
-    const geo = new THREE.PlaneGeometry(3.6, 7.2)
+    const geo = new THREE.PlaneGeometry(1, 1)
     geo.rotateX(-Math.PI / 2)
-    // Offset along diagonal (away from light [45, 80, 35], behind tree trunk in -X and -Z)
-    geo.translate(-1.8, 0, -2.4)
-    geo.rotateY(0.40)
+    geo.translate(0, 0, -0.25)
     return geo
   }, [])
 
   const shadowMat = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = 64
-    canvas.height = 128
+    canvas.width = canvas.height = 128
     const ctx = canvas.getContext('2d')
-    const grad = ctx.createRadialGradient(32, 64, 4, 32, 64, 55)
-    grad.addColorStop(0, 'rgba(40, 32, 20, 0.42)')
-    grad.addColorStop(1, 'rgba(40, 32, 20, 0.0)')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, 64, 128)
+    function ellipse(y, rx, ry, opacity) {
+      ctx.save()
+      ctx.translate(64, y)
+      ctx.scale(rx, ry)
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+      grad.addColorStop(0, `rgba(40, 32, 20, ${opacity})`)
+      grad.addColorStop(1, 'rgba(40, 32, 20, 0)')
+      ctx.fillStyle = grad
+      ctx.fillRect(-1, -1, 2, 2)
+      ctx.restore()
+    }
+    ellipse(51, 62, 49, 0.28)
+    ellipse(78, 13, 31, 0.24)
+    ellipse(96, 35, 19, 0.58)
 
     const tex = new THREE.CanvasTexture(canvas)
     return new THREE.MeshBasicMaterial({
@@ -435,14 +443,16 @@ export const ForestTrees = () => {
     const addTree = (typeIdx, [x, z], scale = 1.0) => {
       const tIdx = typeIdx % TREE_DEFS.length
       tBuckets[tIdx].push({ pos: [x, z], scale })
-      shadows.push({ pos: [x, z], scale })
+      const { w, h } = TREE_DEFS[tIdx]
+      shadows.push({ pos: [x, z], scale, width: w * 0.8, length: h * 0.6 })
       allTreePositions.push({ x, z, r: 2.8 * scale })
     }
 
     const addBoulder = (typeIdx, [x, z], scale = 1.0) => {
       const bIdx = typeIdx % WAYFINDER_BOULDER_DEFS.length
       bBuckets[bIdx].push({ pos: [x, z], scale })
-      shadows.push({ pos: [x, z], scale: scale * 0.8 })
+      const { w, h } = WAYFINDER_BOULDER_DEFS[bIdx]
+      shadows.push({ pos: [x, z], scale, width: w, length: h * 0.85 })
       TREE_OBSTACLES.push({ x, z, r: 1.1 * scale }) // Solid hitbox for rocks!
     }
 

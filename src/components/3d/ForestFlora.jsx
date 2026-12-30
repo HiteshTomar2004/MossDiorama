@@ -14,6 +14,7 @@ function createBillboardMaterial(texture) {
     transparent: true,
     alphaTest: 0.04,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     depthWrite: true,
   })
 
@@ -130,15 +131,18 @@ function createFallenStickTexture() {
   return tex
 }
 
-function splitFloraQuadrants(items) {
-  const buckets = [[], [], [], []]
-  items.forEach((item) => {
-    buckets[(item.x >= 0 ? 1 : 0) + (item.z >= 0 ? 2 : 0)].push(item)
-  })
-  return buckets
+// Fit batches to the camera footprint so offscreen plants can be culled together.
+function splitFloraCells(items) {
+  const cells = new Map()
+  for (const item of items) {
+    const key = `${Math.round(item.x / 36)},${Math.round(item.z / 36)}`
+    if (!cells.has(key)) cells.set(key, [])
+    cells.get(key).push(item)
+  }
+  return [...cells.values()]
 }
 
-const FloraQuadrantChunk = ({ geometry, material, items, isGround = false, yOffset = 0 }) => {
+const FloraCell = ({ geometry, material, items, isGround = false, yOffset = 0 }) => {
   const meshRef = useRef()
 
   useLayoutEffect(() => {
@@ -171,7 +175,7 @@ const FloraQuadrantChunk = ({ geometry, material, items, isGround = false, yOffs
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Helper Component: Instanced Billboard Layer (Frustum-Culled Quadrants)
+// Helper Component: Instanced Billboard Layer
 // ─────────────────────────────────────────────────────────────────
 const InstancedBillboardLayer = ({ texture, items, quadSize = [2.2, 2.5], yOffset = 0 }) => {
   const geometry = useMemo(() => {
@@ -181,14 +185,14 @@ const InstancedBillboardLayer = ({ texture, items, quadSize = [2.2, 2.5], yOffse
   }, [quadSize])
 
   const material = useMemo(() => createBillboardMaterial(texture), [texture])
-  const quadrants = useMemo(() => splitFloraQuadrants(items), [items])
+  const cells = useMemo(() => splitFloraCells(items), [items])
 
   if (items.length === 0) return null
 
   return (
     <group>
-      {quadrants.map((qItems, qIdx) => (
-        <FloraQuadrantChunk
+      {cells.map((qItems, qIdx) => (
+        <FloraCell
           key={qIdx}
           geometry={geometry}
           material={material}
@@ -216,18 +220,19 @@ const InstancedGroundQuadLayer = ({ texture, items, quadSize = [2.2, 2.2] }) => 
       transparent: true,
       alphaTest: 0.03,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
       depthWrite: false,
     })
   }, [texture])
 
-  const quadrants = useMemo(() => splitFloraQuadrants(items), [items])
+  const cells = useMemo(() => splitFloraCells(items), [items])
 
   if (items.length === 0) return null
 
   return (
     <group>
-      {quadrants.map((qItems, qIdx) => (
-        <FloraQuadrantChunk
+      {cells.map((qItems, qIdx) => (
+        <FloraCell
           key={qIdx}
           geometry={geometry}
           material={material}

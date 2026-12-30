@@ -459,7 +459,10 @@ export const AnimalSpawnSystem = () => {
       if (!mat) return
       const dx = px - spawn.pos[0]
       const dz = pz - spawn.pos[2]
-      const frame = advanceFox(foxStates.current[idx], dx * dx + dz * dz < 52, delta)
+      const distanceSq = dx * dx + dz * dz
+      const state = foxStates.current[idx]
+      if (distanceSq > 54 * 54 && state.clip === 'nap') return
+      const frame = advanceFox(state, distanceSq < 52, delta)
       const targetTex = foxTextures[frame]
       if (mat.map !== targetTex) {
         mat.map = targetTex
@@ -604,6 +607,7 @@ export const AnimalSpawnSystem = () => {
               <meshBasicMaterial
                 ref={(el) => (foxMatRefs.current[idx] = el)}
                 map={foxTextures[0]}
+                forceSinglePass
                 transparent
                 alphaTest={0.06}
                 depthWrite={false}
