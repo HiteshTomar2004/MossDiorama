@@ -1,7 +1,6 @@
 // Offline sprite source. All dimensions are in illustration coordinates.
-function studio(width, height, seed) {
+export function studio(width, height, seed, scale = 1.5) {
   const canvas = document.createElement('canvas')
-  const scale = 1.5
   canvas.width = width * scale
   canvas.height = height * scale
   const c = canvas.getContext('2d')
