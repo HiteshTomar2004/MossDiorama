@@ -11,6 +11,17 @@ export const resumeData = {
 
   experience: [
     {
+      period: 'June 2026 — Present',
+      role: 'Research Intern — Time Series Forecasting',
+      company: 'IIT (BHU) Varanasi',
+      location: 'Varanasi, India',
+      highlights: [
+        'Developed FusedEval, a Python toolkit for evaluating temperature forecasts at five weather stations. It tracks which temperatures came from station instruments and which came from ERA5 estimates used to fill gaps.',
+        'Simulated sensor outages in the Jena Climate dataset to test how often prediction intervals from TimesFM 2.5 and Chronos-2 captured high temperatures during hot spells.',
+        'Implemented PACER-CP, a conformal prediction method that accounts for the source of each reading when calibrating forecast intervals.'
+      ]
+    },
+    {
       period: 'Summer 2026',
       role: 'Machine Learning Engineer Intern — Edge AI & TinyML',
       company: 'AICTE IDEA Lab, GGSIPU',
@@ -19,7 +30,7 @@ export const resumeData = {
         'Engineered the complete Edge AI / TinyML pipeline for "NDRF Guardian" (Team NIRVANA) — an AIoT wearable monitoring disaster responder vitals and hazard environments in network-dead zones.',
         'Synthesized a 15,000-sample clinical training dataset anchored to AHA heart rate zones, WHO SpO₂ thresholds, and NIOSH work-rest cycles; engineered 11 input features including Heat Index, Fatigue Score, and SpO₂ drop.',
         'Trained a dual-output multi-task ANN simultaneously predicting discrete risk levels (Safe/Warning/Critical) and a continuous Worker Safety Index (0–100 WSI) with 95% accuracy and 96% critical-class recall.',
-        'Quantized the model to 5.8 KB (INT8) running on-device via TensorFlow Lite Micro on an ESP32-S3 microcontroller with zero cloud dependency and ~7s inference cycles.',
+        'Quantized the model to 5.8 KB (INT8) and deployed it on an ESP32-S3 using TensorFlow Lite Micro so it could run without a cloud connection.',
         'Collaborated with hardware engineers integrating LoRa SX1278 (5–10 km range), BLE indoor localization beacons, MAX30102, MQ-2, and an offline Node-RED command dashboard.'
       ]
     },
@@ -34,18 +45,6 @@ export const resumeData = {
         'Implemented quantitative risk and performance metrics: CAGR, Sharpe Ratio, Sortino Ratio, Alpha, Beta, Maximum Drawdown, Tracking Error, VaR, and CVaR.',
         'Developed advanced investor cohort analytics, SIP continuity modeling, portfolio concentration (HHI), and rule-based fund recommendations.',
         'Designed an interactive 5-page Power BI business intelligence dashboard with dynamic slicers, KPIs, and drill-through NAV detail pages.'
-      ]
-    },
-    {
-      period: 'Jan 2025 — Feb 2025',
-      role: 'Remote Sensing & GIS Intern',
-      company: 'India Space Academy (ISA)',
-      location: 'Delhi, India',
-      highlights: [
-        'Built an AI-assisted surface water extraction pipeline using Sentinel-2 multispectral imagery in Google Earth Engine (GEE) to map the Yamuna River basin.',
-        'Calculated Normalized Difference Water Index (NDWI) using Green (B3) and NIR (B8) bands to mathematically isolate water bodies from surrounding land and vegetation.',
-        'Applied spatial neighborhood focal-mode filtering to aggressively eliminate high-frequency speckle noise and misclassified urban shadow pixels.',
-        'Exported high-resolution GeoTIFF masks and conducted vector spatial analysis in QGIS, generating vector polygons and calculating total water surface area at 6.90027 km².'
       ]
     }
   ],

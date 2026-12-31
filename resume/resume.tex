@@ -5,7 +5,7 @@
 % License : MIT
 %------------------------
 
-\documentclass[letterpaper,10.5pt]{article}
+\documentclass[letterpaper,10pt]{article}
 
 \usepackage{latexsym}
 \usepackage[letterpaper, top=0.34in, bottom=0.34in, left=0.46in, right=0.46in]{geometry}
@@ -96,7 +96,8 @@
     {Bachelor of Technology in Artificial Intelligence and Machine Learning (CGPA: 8.8/10)}{2024 -- 2028}
     \vspace{-3pt}
     \item \small{\textbf{Relevant Coursework:} Data Structures \& Algorithms, Machine Learning, Operating Systems, DBMS, Computer Networks}
-    \item \small{\textbf{Clubs \& Societies} \quad AWS Student Builder Group, GGSIPU EDC (Member, 2026--present) $\cdot$ ACTS-EDC (Technical Team, 2025--26)}
+  \item \textbf{M.M. Public School} \enspace \textit{\small Class XII} \hfill \textbf{\small 79.6\%}
+  \item \textbf{Mother Divine Public School} \enspace \textit{\small Class X} \hfill \textbf{\small 90.4\%}
 \resumeSubHeadingListEnd
 
 %-----------TECHNICAL SKILLS-----------
@@ -116,10 +117,18 @@
 \resumeSubHeadingListStart
 
   \resumeSubheading
+    {Indian Institute of Technology (BHU) Varanasi}{Varanasi, India}
+    {Research Intern -- Time Series Forecasting}{June 2026 -- Present}
+    \resumeItemListStart
+      \resumeItem{Developed \textbf{FusedEval}, a Python toolkit that distinguishes station measurements from ERA5 estimates to test how filling data gaps affects temperature forecast accuracy across \textbf{five weather stations}.}
+      \resumeItem{Ran \textbf{30 paired simulations} with TimesFM 2.5. When sensor outages clustered during heat spells, prediction interval coverage for high temperatures fell by \textbf{14.6 percentage points} on average compared with random outages.}
+    \resumeItemListEnd
+
+  \resumeSubheading
     {AICTE IDEA Lab, GGSIPU}{New Delhi, India}
     {Machine Learning Engineer Intern -- Edge AI \& TinyML}{Summer 2026}
     \resumeItemListStart
-      \resumeItem{Engineered TinyML vital-monitoring pipeline for ``NDRF Guardian'', deploying an INT8 model quantized to \textbf{5.8 KB} via TFLite Micro for \textbf{$\sim$7ms inference} on ESP32-S3 with LoRa SX1278 (5--10 km) in dead-zones.}
+      \resumeItem{Built NDRF Guardian's TinyML pipeline to monitor first responders' vital signs offline. Deployed a \textbf{5.8 KB} INT8 model on an ESP32-S3 using TensorFlow Lite Micro and integrated LoRa SX1278 for communication over 5--10 km.}
       \resumeItem{Trained dual-output multi-task ANN predicting risk levels and continuous safety index with \textbf{95\% accuracy} and \textbf{96\% critical recall} on a synthesized 15,000-sample clinical dataset modeled on AHA, WHO, and NIOSH thresholds.}
     \resumeItemListEnd
 
@@ -129,14 +138,6 @@
     \resumeItemListStart
       \resumeItem{Architected financial ETL pipeline ingesting live NAV feeds across 40+ mutual fund schemes into an optimized SQLite data warehouse.}
       \resumeItem{Implemented quantitative financial risk models computing CAGR, Sharpe, Sortino, Alpha, Beta, VaR, and CVaR, visualized via an interactive 5-page Power BI executive dashboard.}
-    \resumeItemListEnd
-
-  \resumeSubheading
-    {India Space Academy (ISA)}{Delhi, India}
-    {Remote Sensing \& GIS Intern}{Jan 2025 -- Feb 2025}
-    \resumeItemListStart
-      \resumeItem{Developed an automated surface water extraction pipeline using Sentinel-2 multispectral imagery in Google Earth Engine (GEE) to monitor the Yamuna River basin.}
-      \resumeItem{Calculated NDWI across Green and NIR bands, applying focal-mode filtering and QGIS vector analysis to quantify \textbf{6.90 $\text{km}^2$} of water surface area.}
     \resumeItemListEnd
 
 \resumeSubHeadingListEnd
