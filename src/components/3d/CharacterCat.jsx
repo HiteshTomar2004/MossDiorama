@@ -1,7 +1,7 @@
-import React, { useRef, useEffect, useMemo } from 'react'
+import React, { useRef, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
-import { usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
+import { CAT_SPAWN, usePortfolioStore, catLivePos } from '../../store/usePortfolioStore'
 import * as THREE from 'three'
 
 import { TREE_OBSTACLES } from './obstacleData'
@@ -33,6 +33,15 @@ const LANDMARK_OBSTACLES = [
   { x: 106.5, z: -86.0, r: 2.4 }, // Susanoo guardian stance by lake
   { x: 4.4, z: 6.6, r: 1.25 },  // 2D Quick View notice signboard post
 ]
+
+const movementCodes = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'])
+function movementKey(event) {
+  if (movementCodes.has(event.code)) return event.code
+  // Some virtual keyboards don't provide physical key codes.
+  const key = event.key
+  const code = key?.length === 1 ? 'Key' + key.toUpperCase() : key
+  return movementCodes.has(code) ? code : null
+}
 
 export const CharacterCat = () => {
   const catRef = useRef()
@@ -79,10 +88,8 @@ export const CharacterCat = () => {
   const setCatTarget = usePortfolioStore((s) => s.setCatTarget)
   const setCatCurrentPos = usePortfolioStore((s) => s.setCatCurrentPos)
   const setCatIsMoving = usePortfolioStore((s) => s.setCatIsMoving)
-  const activeOverlay = usePortfolioStore((s) => s.activeOverlay)
-
   const isMoving = usePortfolioStore((s) => s.catIsMoving)
-  const lastBroadcastPosRef = useRef([2.0, 0, 1.2])
+  const lastBroadcastPosRef = useRef(CAT_SPAWN)
   const keysPressed = useRef({})
 
   const idleTimerRef = useRef(0)
@@ -91,48 +98,64 @@ export const CharacterCat = () => {
   const facingSignRef = useRef(1)      // 1: right, -1: left
   const lastStepCadenceRef = useRef(-1) // Synchronizes footsteps
 
-  // Only a fresh key press can resume movement after closing a panel.
-  useEffect(() => {
-    if (activeOverlay) {
-      keysPressed.current = {}
-      waypointsRef.current = []
-      activeTargetPosRef.current = null
-    }
-  }, [activeOverlay])
+  useLayoutEffect(() => {
+    // The camera and minimap outlive the scene when returning from 2D.
+    catLivePos.splice(0, 3, ...CAT_SPAWN)
+    setCatCurrentPos(CAT_SPAWN)
 
-  // Keyboard navigation listeners (WASD & Arrows)
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      const state = usePortfolioStore.getState()
-      if (e.repeat || state.activeOverlay || !state.worldVisible) return
-      // Ignore keystrokes when typing in inputs or textareas (e.g. Contact form)
-      if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.target?.isContentEditable) {
-        return
+    const resetKeys = () => {
+      keysPressed.current = {}
+    }
+    const cancelRoute = () => {
+      waypointsRef.current.length = 0
+      activeTargetPosRef.current = null
+      if (usePortfolioStore.getState().catTarget) setCatTarget(null)
+    }
+    const unsubscribe = usePortfolioStore.subscribe((state, prev) => {
+      if ((state.activeOverlay && !prev.activeOverlay) || (!state.worldVisible && prev.worldVisible)) {
+        resetKeys()
+        cancelRoute()
       }
-      keysPressed.current[e.key.toLowerCase()] = true
+    })
+    const handleKeyDown = (e) => {
+      const code = movementKey(e)
+      if (!code || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return
+      const { activeOverlay, worldVisible } = usePortfolioStore.getState()
+      if (activeOverlay || !worldVisible || document.hidden) return
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName) || e.target?.isContentEditable) return
+      e.preventDefault()
+      if (e.repeat) return
+      // A tap can begin and end between frames. Cancel click-to-walk immediately.
+      cancelRoute()
+      keysPressed.current[code] = true
     }
     const handleKeyUp = (e) => {
-      keysPressed.current[e.key.toLowerCase()] = false
+      const code = movementKey(e)
+      if (code) delete keysPressed.current[code]
+      // Browsers can swallow letter keyups during OS shortcuts.
+      if (e.key === 'Meta') resetKeys()
     }
-    const handleBlur = () => {
-      keysPressed.current = {}
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('keyup', handleKeyUp)
-    window.addEventListener('blur', handleBlur)
+    window.addEventListener('keydown', handleKeyDown, true)
+    window.addEventListener('keyup', handleKeyUp, true)
+    window.addEventListener('blur', resetKeys)
+    window.addEventListener('pagehide', resetKeys)
+    document.addEventListener('visibilitychange', resetKeys)
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('keyup', handleKeyUp)
-      window.removeEventListener('blur', handleBlur)
+      unsubscribe()
+      window.removeEventListener('keydown', handleKeyDown, true)
+      window.removeEventListener('keyup', handleKeyUp, true)
+      window.removeEventListener('blur', resetKeys)
+      window.removeEventListener('pagehide', resetKeys)
+      document.removeEventListener('visibilitychange', resetKeys)
     }
-  }, [])
+  }, [setCatCurrentPos, setCatTarget])
 
   useFrame((_, delta) => {
     if (!catRef.current) return
     const pos = catRef.current.position
     const { camForward, camRight, moveDir } = directions.current
     if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z)) {
-      pos.set(2.0, 0, 1.2)
+      pos.fromArray(CAT_SPAWN)
     }
     // A suspended tab can resume with seconds of elapsed time in one frame.
     const speed = 12.0 * Math.min(delta, 0.1)
@@ -148,16 +171,18 @@ export const CharacterCat = () => {
     moveDir.set(0, 0, 0)
     const keys = keysPressed.current
 
-    if (keys['w'] || keys['arrowup']) {
+    const { activeOverlay, catTarget: target, worldVisible } = usePortfolioStore.getState()
+    const canWalk = worldVisible && !activeOverlay
+    if (keys.KeyW || keys.ArrowUp) {
       moveDir.add(camForward)
     }
-    if (keys['s'] || keys['arrowdown']) {
+    if (keys.KeyS || keys.ArrowDown) {
       moveDir.sub(camForward)
     }
-    if (keys['d'] || keys['arrowright']) {
+    if (keys.KeyD || keys.ArrowRight) {
       moveDir.add(camRight)
     }
-    if (keys['a'] || keys['arrowleft']) {
+    if (keys.KeyA || keys.ArrowLeft) {
       moveDir.sub(camRight)
     }
 
@@ -177,9 +202,9 @@ export const CharacterCat = () => {
     let moving = false
 
     // 1. Keyboard movement priority
-    if (!activeOverlay && moveDir.lengthSq() > 0.001) {
+    if (canWalk && moveDir.lengthSq() > 0.001) {
       moving = true
-      if (catTarget) setCatTarget(null)
+      if (target) setCatTarget(null)
       waypointsRef.current.length = 0
       activeTargetPosRef.current = null
 
@@ -210,10 +235,10 @@ export const CharacterCat = () => {
           }
         }
       }
-    } else if (!activeOverlay && catTarget && Array.isArray(catTarget) && Number.isFinite(catTarget[0]) && Number.isFinite(catTarget[2])) {
+    } else if (canWalk && Array.isArray(target) && Number.isFinite(target[0]) && Number.isFinite(target[2])) {
       // 2. Click-to-move with Intelligent Bridge Pathfinding
-      const targetX = catTarget[0]
-      const targetZ = catTarget[2]
+      const targetX = target[0]
+      const targetZ = target[2]
 
       const prev = activeTargetPosRef.current
       const hasTargetChanged = !prev || Math.hypot(prev[0] - targetX, prev[1] - targetZ) > 0.8
@@ -471,10 +496,8 @@ export const CharacterCat = () => {
         const breath = Math.sin(animTimeRef.current * 2.8) * 0.025
 
         if (currentDirRef.current === 'up') {
-          // Standing rear view: gentle tail swish between frame 0 and 3
-          const rearSeq = [0, 0, 1, 2, 3, 2, 1, 0]
-          const rearIdx = Math.floor(animTimeRef.current * 2.2) % rearSeq.length
-          targetTexture = walkUpTextures[rearSeq[rearIdx]]
+          // Keep the paws still after releasing forward.
+          targetTexture = walkUpTextures[0]
           targetW = 1.12
           targetH = 2.10 + breath
           targetFacing = 1
@@ -522,7 +545,7 @@ export const CharacterCat = () => {
       )}
 
       {/* The Charming 2D Animated Black Traveler Cat */}
-      <group ref={catRef} position={[2.0, 0, 1.2]}>
+      <group ref={catRef} position={CAT_SPAWN}>
         {/* Soft Contact Shadow on Ground & Wooden Bridge Deck */}
         <mesh
           ref={shadowRef}

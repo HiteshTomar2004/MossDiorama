@@ -87,7 +87,7 @@ export const WorldScene = ({ onReady }) => {
             <>
               <CameraManager />
               <EnvironmentTerrain />
-              <CharacterCat position={[1.8, 0, 0.8]} />
+              <CharacterCat />
             </>
           )}
 

@@ -2,7 +2,7 @@ import React, { useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { catLivePos } from '../../store/usePortfolioStore'
+import { CAT_SPAWN, catLivePos } from '../../store/usePortfolioStore'
 
 const _catVec = new THREE.Vector3()
 const _prevTarget = new THREE.Vector3()
@@ -17,8 +17,8 @@ export const CameraManager = () => {
     if (!controlsRef.current) return
 
     // Read zero-allocation live cat position directly
-    const catX = Number.isFinite(catLivePos[0]) ? catLivePos[0] : 2.0
-    const catZ = Number.isFinite(catLivePos[2]) ? catLivePos[2] : 1.2
+    const catX = Number.isFinite(catLivePos[0]) ? catLivePos[0] : CAT_SPAWN[0]
+    const catZ = Number.isFinite(catLivePos[2]) ? catLivePos[2] : CAT_SPAWN[2]
     _catVec.set(catX, 0, catZ)
     const target = controlsRef.current.target
 
@@ -64,7 +64,7 @@ export const CameraManager = () => {
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      target={[2.0, 0, 1.2]}
+      target={CAT_SPAWN}
       enableDamping
       dampingFactor={0.08}
       enablePan={false}

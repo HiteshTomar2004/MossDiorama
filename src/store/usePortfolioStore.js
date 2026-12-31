@@ -59,9 +59,12 @@ export const DISTRICT_COORDINATES = {
   },
 }
 
+// Offset from the fire so all four movement directions start in open space.
+export const CAT_SPAWN = [4.5, 0, 0.6]
+
 // Zero-allocation mutable live position for 60fps 3D readers (camera, shaders, fauna)
 // without waking React HUD subscribers on every frame.
-export const catLivePos = [2.0, 0, 1.2]
+export const catLivePos = [...CAT_SPAWN]
 
 export const usePortfolioStore = create((set) => ({
   activeDistrict: 'hearth',
@@ -75,7 +78,7 @@ export const usePortfolioStore = create((set) => ({
   cameraTarget: [0, 0, 0],
   hoveredObject: null,
   catTarget: null,
-  catCurrentPos: [2.0, 0, 1.2],
+  catCurrentPos: CAT_SPAWN,
   catIsMoving: false,
   cursorWorldPos: null,
 
