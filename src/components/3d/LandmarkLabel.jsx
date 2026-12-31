@@ -19,7 +19,7 @@ export const LandmarkLabel = ({
       <button
         type="button"
         onClick={onClick}
-        className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#faf6ee]/95 border transition-all duration-200 select-none cursor-pointer shadow-[0_4px_16px_rgba(35,31,27,0.12)] ${
+        className={`group flex items-center gap-2 px-3 py-2 rounded-sm bg-[#faf7ee] border transition-all duration-200 select-none cursor-pointer shadow-[0_4px_16px_rgba(35,31,27,0.12)] ${
           hovered
             ? 'border-[#231f1b]/35 -translate-y-1 shadow-[0_8px_22px_rgba(35,31,27,0.18)]'
             : 'border-[#231f1b]/15 opacity-95 hover:opacity-100'
@@ -30,14 +30,14 @@ export const LandmarkLabel = ({
           style={{ backgroundColor: accentColor }}
           aria-hidden="true"
         />
-        <span className="font-['JetBrains_Mono'] text-[10px] font-medium text-[#6e655b] tracking-tight">
+        <span className="font-mono text-[10px] font-medium text-[#6e655b] tracking-tight">
           {index}
         </span>
-        <span className="font-['Plus_Jakarta_Sans'] text-xs font-semibold text-[#231f1b] tracking-tight whitespace-nowrap">
+        <span className="font-['Newsreader'] text-base leading-none font-medium text-[#191923] tracking-tight whitespace-nowrap">
           {title}
         </span>
         {subtitle && (
-          <span className="hidden sm:inline font-['Newsreader'] italic text-[11px] text-[#6e655b] whitespace-nowrap">
+          <span className="hidden sm:inline font-['Newsreader'] italic text-sm text-[#574f46] whitespace-nowrap">
             · {subtitle}
           </span>
         )}

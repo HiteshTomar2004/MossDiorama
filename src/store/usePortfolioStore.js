@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { boundaryScale } from '../utils/worldBounds'
 
 export const DISTRICT_COORDINATES = {
   hearth: {
@@ -65,8 +66,8 @@ export const catLivePos = [2.0, 0, 1.2]
 export const usePortfolioStore = create((set) => ({
   activeDistrict: 'hearth',
   activeOverlay: null, // 'projects' | 'resume' | 'blog' | 'contact' | null
-  is3DMode: true,
-  is2DDarkMode: false, // default false = White-Gray Light Mode in 2D; true = Moss Dark Mode
+  is3DMode: window.location.hash === '#world',
+  is2DDarkMode: false,
   audioPlaying: false,
   soundVolume: 0.4,
   sfxEnabled: true,
@@ -84,6 +85,8 @@ export const usePortfolioStore = create((set) => ({
   loadLabel: 'Loading traveler...',
   catReady: false,
   worldReady: false,
+  worldVisible: false,
+  entryOrigin: null,
   setLoadState: (partial) => set(partial),
 
   // Music & Spotify State
@@ -101,17 +104,14 @@ export const usePortfolioStore = create((set) => ({
   isSpotifyPlaying: false,
 
   setCatTarget: (pos, optZ) => {
-    if (!pos) {
+    const x = Array.isArray(pos) ? pos[0] : pos
+    const z = Array.isArray(pos) ? pos[2] ?? pos[1] : optZ
+    if (!Number.isFinite(x) || !Number.isFinite(z)) {
       set({ catTarget: null })
       return
     }
-    if (Array.isArray(pos) && Number.isFinite(pos[0]) && Number.isFinite(pos[2] ?? pos[1])) {
-      set({ catTarget: [pos[0], 0, pos[2] ?? pos[1]] })
-    } else if (Number.isFinite(pos) && Number.isFinite(optZ)) {
-      set({ catTarget: [pos, 0, optZ] })
-    } else {
-      set({ catTarget: null })
-    }
+    const scale = boundaryScale(x, z)
+    set({ catTarget: [x * scale, 0, z * scale] })
   },
   setCatCurrentPos: (pos) => set({ catCurrentPos: pos }),
   setCursorWorldPos: (pos) => set({ cursorWorldPos: pos }),
@@ -135,7 +135,16 @@ export const usePortfolioStore = create((set) => ({
   }),
   closeOverlay: () => set({ activeOverlay: null }),
 
-  toggle3DMode: () => set((state) => ({ is3DMode: !state.is3DMode })),
+  toggle3DMode: (entryOrigin = null) => {
+    if (history.state?.fromPortfolio) {
+      history.back()
+    } else if (window.location.hash === '#world') {
+      window.location.replace('#hearth')
+    } else {
+      history.pushState({ fromPortfolio: true }, '', '#world')
+      set({ is3DMode: true, worldVisible: false, entryOrigin })
+    }
+  },
   toggle2DDarkMode: () => set((state) => ({ is2DDarkMode: !state.is2DDarkMode })),
   set2DDarkMode: (val) => set({ is2DDarkMode: val }),
   toggleAudio: () => set((state) => {

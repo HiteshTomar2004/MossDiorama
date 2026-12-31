@@ -1,7 +1,8 @@
 import React from 'react'
 import { OverlayWrapper } from './OverlayWrapper'
 import { resumeData } from '../../data/resumeData'
-import { Download, Briefcase, GraduationCap, Compass, MapPin, Award } from 'lucide-react'
+import { Download, Briefcase, GraduationCap, Compass, MapPin, Award, Users } from 'lucide-react'
+import { AchievementList, ClubList } from './ResumeLists'
 
 export const OverlayResume = () => {
   return (
@@ -145,24 +146,25 @@ export const OverlayResume = () => {
         </div>
       </div>
 
-      {/* Achievements & Certifications */}
-      {resumeData.achievements && (
-        <div className="space-y-4">
-          <div className="flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest text-[#d4a373]">
-            <Award className="w-4 h-4" />
-            <span>Achievements & Certifications</span>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-[#15171b] border border-white/[0.06] space-y-3">
-            {resumeData.achievements.map((item, idx) => (
-              <div key={idx} className="flex items-start space-x-3 text-sm sm:text-base font-['Newsreader'] text-neutral-300 leading-relaxed">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#d4a373]/80 select-none mt-2 shrink-0" aria-hidden="true" />
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
+      <div className="space-y-4">
+        <div className="flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest text-[#d4a373]">
+          <Users className="w-4 h-4" />
+          <span>Clubs &amp; Societies</span>
         </div>
-      )}
+        <div className="p-5 rounded-2xl bg-[#15171b] border border-white/[0.06] text-neutral-300">
+          <ClubList/>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className="flex items-center space-x-2 text-xs font-['JetBrains_Mono'] uppercase tracking-widest text-[#d4a373]">
+          <Award className="w-4 h-4" />
+          <span>Achievements &amp; Certifications</span>
+        </div>
+        <div className="p-5 rounded-2xl bg-[#15171b] border border-white/[0.06] text-neutral-300">
+          <AchievementList/>
+        </div>
+      </div>
     </OverlayWrapper>
   )
 }

@@ -12,6 +12,7 @@ import {
   BRIDGE_WAYPOINTS,
 } from './mapConfig'
 import { sfx } from '../../utils/sfxPlayer'
+import { boundaryScale } from '../../utils/worldBounds'
 import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────────
@@ -102,7 +103,8 @@ export const CharacterCat = () => {
   // Keyboard navigation listeners (WASD & Arrows)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.repeat || usePortfolioStore.getState().activeOverlay) return
+      const state = usePortfolioStore.getState()
+      if (e.repeat || state.activeOverlay || !state.worldVisible) return
       // Ignore keystrokes when typing in inputs or textareas (e.g. Contact form)
       if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.target?.isContentEditable) {
         return
@@ -320,15 +322,6 @@ export const CharacterCat = () => {
       }
     }
 
-    // Circular meadow exploration perimeter so the cat can walk right up close to the thunderclouds
-    const maxPlayRadius = 141
-    const radialDist = Math.hypot(pos.x, pos.z)
-    if (radialDist > maxPlayRadius) {
-      const clampRatio = maxPlayRadius / radialDist
-      pos.x *= clampRatio
-      pos.z *= clampRatio
-    }
-
     // Re-evaluate footbridge position after movement
     const postBdx = pos.x - 30.0
     const postBdz = pos.z - (-26.5)
@@ -376,6 +369,14 @@ export const CharacterCat = () => {
       if (collidedWithObstacle) {
         sfx.playRockBump()
       }
+    }
+
+    // Resolve this last so the river and tree collisions cannot push the cat past the clouds.
+    const scale = boundaryScale(pos.x, pos.z)
+    if (scale < 1) {
+      pos.x *= scale
+      pos.z *= scale
+      if (Math.hypot(pos.x - catLivePos[0], pos.z - catLivePos[2]) < speed * 0.05) moving = false
     }
 
     // Responsive curved footbridge elevation arch (no paw sinking or vertical lag!)

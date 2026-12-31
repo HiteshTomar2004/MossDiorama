@@ -2,7 +2,7 @@ import { FOX_FRAMES } from '../components/3d/fauna/foxAnimation'
 import { usePortfolioStore } from '../store/usePortfolioStore'
 import { CURATED_TRACKS } from '../data/musicData'
 import { sfx } from './sfxPlayer'
-import { nextFrame, preloadTextureBatch, yieldToMain } from './textureCache'
+import { nextFrame, preloadTextureBatch, yieldToMain } from './sceneImages'
 
 // Stage 1A: Immediate spawn cat sprites (idle + horizontal trot)
 const CAT_CORE_SPRITES = [
@@ -100,60 +100,34 @@ export function startSequential3DLoad() {
 
   const setLoadState = usePortfolioStore.getState().setLoadState
 
+  const stages = [
+    { stage: 'cat', label: 'Waking the cat', urls: [...CAT_CORE_SPRITES, ...CAT_EXTRA_SPRITES] },
+    { stage: 'clearing', label: 'Lighting the campfire', urls: CLEARING_SPRITES },
+    { stage: 'forest', label: 'Growing the woods', urls: FOREST_SPRITES },
+    { stage: 'landmarks', label: 'Gathering the wildlife', urls: LANDMARK_AND_FAUNA_SPRITES },
+  ]
+  const total = stages.reduce((count, { urls }) => count + urls.length, 0)
   loaderPromise = (async () => {
-    // Stage 1: Cat sprites FIRST
-    setLoadState({
-      loadStage: 'cat',
-      loadProgress: 8,
-      loadLabel: 'Loading traveler...',
-    })
-    await preloadTextureBatch(CAT_CORE_SPRITES, { priority: 'high', concurrency: 4 })
-    await preloadTextureBatch(CAT_EXTRA_SPRITES, { priority: 'high', concurrency: 5 })
-
-    // Cat + terrain can mount immediately
-    setLoadState({
-      catReady: true,
-      loadStage: 'clearing',
-      loadProgress: 30,
-      loadLabel: 'Setting the clearing...',
-    })
-    await nextFrame()
-    await yieldToMain()
-
-    // Stage 2: Spawn clearing (campfire, signs)
-    await preloadTextureBatch(CLEARING_SPRITES, { priority: 'auto', concurrency: 4 })
-    setLoadState({
-      loadStage: 'forest',
-      loadProgress: 55,
-      loadLabel: 'Growing the woods...',
-    })
-    await nextFrame()
-    await yieldToMain()
-
-    // Stage 3: Trees & flora
-    await preloadTextureBatch(FOREST_SPRITES, { priority: 'low', concurrency: 4 })
-    setLoadState({
-      loadStage: 'landmarks',
-      loadProgress: 80,
-      loadLabel: 'Awakening guardians...',
-    })
-    await nextFrame()
-    await yieldToMain()
-
-    // Stage 4: Landmarks, robots & wildlife
-    await preloadTextureBatch(LANDMARK_AND_FAUNA_SPRITES, { priority: 'low', concurrency: 4 })
-    setLoadState({
-      loadStage: 'ready',
-      worldReady: true,
-      loadProgress: 100,
-      loadLabel: 'Ready',
-    })
-    await nextFrame()
-
-    // Stage 5: SFX & background music strictly LAST
-    await sfx.loadWhenReady()
+    let loaded = 0
+    for (const { stage, label, urls } of stages) {
+      setLoadState({ loadStage: stage, loadLabel: label, catReady: stage !== 'cat' })
+      await preloadTextureBatch(urls, {
+        priority: stage === 'cat' ? 'high' : 'auto',
+        concurrency: 6,
+        onProgress: count => setLoadState({ loadProgress: Math.round(95 * (loaded + count) / total) }),
+      })
+      loaded += urls.length
+      await nextFrame()
+      await yieldToMain()
+    }
+    setLoadState({ loadStage: 'ready', worldReady: true, loadLabel: 'Opening the clearing' })
+    // Optional sound is independent of the visual readiness gate.
+    void sfx.loadWhenReady().catch(error => console.warn('Sound effects unavailable', error))
     prefetchBackgroundMusicLast()
-  })()
-
+  })().catch(error => {
+    loaderPromise = null
+    setLoadState({ loadProgress: 0, loadLabel: 'Loading interrupted' })
+    throw error
+  })
   return loaderPromise
 }

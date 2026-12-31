@@ -35,7 +35,6 @@ const SpotifyPlayerInner = () => {
   const is3DMode = usePortfolioStore((s) => s.is3DMode)
   const is2DDarkMode = usePortfolioStore((s) => s.is2DDarkMode)
   const isSpotifyExpanded = usePortfolioStore((s) => s.isSpotifyExpanded)
-  const isSpotifyVisible = usePortfolioStore((s) => s.isSpotifyVisible)
   const spotifyMode = usePortfolioStore((s) => s.spotifyMode)
   const activeSpotifyEmbedIndex = usePortfolioStore((s) => s.activeSpotifyEmbedIndex)
   const spotifyCurrentTime = usePortfolioStore((s) => s.spotifyCurrentTime)
@@ -125,7 +124,7 @@ const SpotifyPlayerInner = () => {
   const progressPercent = spotifyDuration > 0 ? (spotifyCurrentTime / spotifyDuration) * 100 : 0
 
   return (
-    <div className="fixed bottom-5 left-5 z-40 select-none font-['Plus_Jakarta_Sans',sans-serif]">
+    <div data-world-player={is3DMode} className="fixed bottom-5 left-5 z-40 select-none font-['Plus_Jakarta_Sans',sans-serif]">
       {/* ─────────────────────────────────────────────────────────────
           1. COLLAPSED MINI-PILL
          ───────────────────────────────────────────────────────────── */}

@@ -1,203 +1,127 @@
-import React, { useMemo, useRef, useEffect, useLayoutEffect } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { PLAY_RADIUS } from '../../utils/worldBounds'
 
-/**
- * Generates a stylized gouache thundercloud puff on a lightweight 128x128 canvas
- * with silver-slate upper billows and deep stormy charcoal-slate undersides.
- */
-function createThunderCloudTexture() {
-  const size = 128
+const ARC_COUNT = 12
+const DEPTH = 72
+const SEGMENTS = 360
+
+// Paint one seamless arc. The top of the canvas is the meadow side of the bank.
+function paintCloudBank() {
   const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
+  const size = 1024
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')
-  ctx.clearRect(0, 0, size, size)
-
-  const lobes = [
-    // Deep storm underbelly (centered cleanly inside canvas so bottom edges stay wispy)
-    { x: 64, y: 76, r: 34, cCore: 'rgba(54, 62, 76, 0.96)', cMid: 'rgba(74, 84, 100, 0.78)', cEdge: 'rgba(54, 62, 76, 0.0)' },
-    { x: 38, y: 74, r: 26, cCore: 'rgba(60, 68, 82, 0.92)', cMid: 'rgba(82, 92, 108, 0.72)', cEdge: 'rgba(60, 68, 82, 0.0)' },
-    { x: 90, y: 73, r: 27, cCore: 'rgba(60, 68, 82, 0.92)', cMid: 'rgba(82, 92, 108, 0.72)', cEdge: 'rgba(60, 68, 82, 0.0)' },
-    // Mid thunderhead body
-    { x: 64, y: 58, r: 34, cCore: 'rgba(98, 109, 125, 0.96)', cMid: 'rgba(82, 92, 108, 0.76)', cEdge: 'rgba(82, 92, 108, 0.0)' },
-    // Sculpted silver-overcast upper crowns
-    { x: 48, y: 42, r: 26, cCore: 'rgba(154, 165, 180, 0.95)', cMid: 'rgba(114, 125, 140, 0.72)', cEdge: 'rgba(114, 125, 140, 0.0)' },
-    { x: 80, y: 45, r: 24, cCore: 'rgba(146, 157, 172, 0.94)', cMid: 'rgba(108, 119, 134, 0.70)', cEdge: 'rgba(108, 119, 134, 0.0)' },
-  ]
-
-  lobes.forEach((l) => {
-    const grad = ctx.createRadialGradient(l.x, l.y - l.r * 0.14, l.r * 0.1, l.x, l.y, l.r)
-    grad.addColorStop(0.0, l.cCore)
-    grad.addColorStop(0.56, l.cMid)
-    grad.addColorStop(1.0, l.cEdge)
-    ctx.fillStyle = grad
-    ctx.beginPath()
-    ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2)
-    ctx.fill()
-  })
-
-  // Feather the very bottom edge softly into storm mist
-  ctx.globalCompositeOperation = 'destination-out'
-  const fadeGrad = ctx.createLinearGradient(0, size * 0.74, 0, size * 0.96)
-  fadeGrad.addColorStop(0.0, 'rgba(0, 0, 0, 0.0)')
-  fadeGrad.addColorStop(1.0, 'rgba(0, 0, 0, 1.0)')
-  ctx.fillStyle = fadeGrad
-  ctx.fillRect(0, size * 0.74, size, size * 0.26)
-  ctx.globalCompositeOperation = 'source-over'
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.magFilter = THREE.LinearFilter
-  tex.minFilter = THREE.LinearMipmapLinearFilter
-  return tex
-}
-
-const cloudUniforms = {
-  time: { value: 0 },
-}
-
-function createCloudBillboardMaterial(texture) {
-  const mat = new THREE.MeshBasicMaterial({
-    map: texture,
-    transparent: true,
-    alphaTest: 0.08,
-    depthWrite: false,
-    side: THREE.FrontSide,
-    opacity: 0.94,
-  })
-
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.time = cloudUniforms.time
-
-    shader.vertexShader = `
-      uniform float time;
-      ${shader.vertexShader}
-    `
-
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <project_vertex>',
-      `
-      #ifdef USE_INSTANCING
-        vec4 instanceWorldPos = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float phase = instanceWorldPos.x * 0.05 + instanceWorldPos.z * 0.04;
-        instanceWorldPos.x += sin(time * 0.25 + phase) * 1.2;
-        instanceWorldPos.y += cos(time * 0.36 + phase * 1.3) * 0.24;
-        vec4 mvPosition = modelViewMatrix * instanceWorldPos;
-        float scaleX = length(vec3(instanceMatrix[0].x, instanceMatrix[0].y, instanceMatrix[0].z));
-        float scaleY = length(vec3(instanceMatrix[1].x, instanceMatrix[1].y, instanceMatrix[1].z));
-        mvPosition.x += transformed.x * scaleX;
-        mvPosition.y += transformed.y * scaleY;
-      #else
-        vec4 mvPosition = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        mvPosition.xy += transformed.xy;
-      #endif
-      gl_Position = projectionMatrix * mvPosition;
-      `
-    )
+  let seed = 7719
+  const random = () => {
+    seed = (seed * 9301 + 49297) % 233280
+    return seed / 233280
   }
 
-  return mat
+  const base = ctx.createLinearGradient(0, 0, 0, size)
+  base.addColorStop(0, 'rgba(79,94,117,0)')
+  base.addColorStop(0.065, '#697b96')
+  base.addColorStop(0.24, '#8595ae')
+  base.addColorStop(0.6, '#c3c8cf')
+  base.addColorStop(1, '#e6dfd1')
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, size, size)
+
+  function puff(x, y, radius, shade, tilt, aspect) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(tilt)
+    ctx.scale(radius, radius * aspect)
+    function lobe(cx, cy, r, color) {
+      const wash = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+      wash.addColorStop(0, color)
+      wash.addColorStop(0.56, color + 'c0')
+      wash.addColorStop(1, color + '00')
+      ctx.fillStyle = wash
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+    }
+    lobe(0, 0, 1, shade)
+    lobe(0.38, -0.05, 0.62, '#a0afc6')
+    lobe(-0.06, -0.26, 0.70, '#cfd8e5')
+    lobe(-0.48, -0.08, 0.49, '#c0cde0')
+    ctx.restore()
+  }
+
+  function row(count, start, radius, shade) {
+    for (let i = 0; i < count; i++) {
+      const x = (i + random()) * size / count
+      const r = radius * (0.62 + random() * 0.85)
+      const tilt = (random() - 0.5) * 0.85
+      const aspect = 0.53 + random() * 0.45
+      const y = start + r * (aspect + random() * 0.55 + 0.05)
+      ctx.globalAlpha = 0.62 + random() * 0.38
+      puff(x, y, r, shade, tilt, aspect)
+      if (x < r) puff(x + size, y, r, shade, tilt, aspect)
+      if (x + r > size) puff(x - size, y, r, shade, tilt, aspect)
+    }
+  }
+  row(10, 290, 160, '#a3aec1')
+  row(14, 137, 110, '#7586a2')
+  row(18, 61, 82, '#637591')
+  row(23, 14, 58, '#536781')
+  row(32, 4, 32, '#7889a1')
+
+  // Fade the nearest wisps to transparent, even where rotated puffs touch the seam.
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'destination-in'
+  const fade = ctx.createLinearGradient(0, 0, 0, 18)
+  fade.addColorStop(0, 'transparent')
+  fade.addColorStop(1, '#fff')
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, size, size)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.repeat.x = ARC_COUNT
+  return texture
 }
 
-const CloudQuadrantMesh = ({ geometry, material, instances }) => {
-  const meshRef = useRef()
-
-  useLayoutEffect(() => {
-    const mesh = meshRef.current
-    if (!mesh || instances.length === 0) return
-    const dummy = new THREE.Object3D()
-    const tint = new THREE.Color()
-    instances.forEach((inst, i) => {
-      dummy.position.set(inst.pos[0], inst.pos[1], inst.pos[2])
-      dummy.scale.set(inst.scale[0], inst.scale[1], inst.scale[2])
-      dummy.updateMatrix()
-      mesh.setMatrixAt(i, dummy.matrix)
-      tint.setRGB(inst.shade * 0.96, inst.shade * 0.98, inst.shade * 1.03)
-      mesh.setColorAt(i, tint)
-    })
-    mesh.instanceMatrix.needsUpdate = true
-    if (mesh.instanceColor) {
-      mesh.instanceColor.needsUpdate = true
-    }
-    mesh.computeBoundingSphere()
-    if (mesh.boundingSphere) {
-      // Pad for billboard scale + gentle drift so frustum culling never pops edges
-      mesh.boundingSphere.radius += 26
-    }
-  }, [instances])
-
-  if (instances.length === 0) return null
-
-  return (
-    <instancedMesh
-      ref={meshRef}
-      args={[geometry, material, instances.length]}
-      renderOrder={12}
-    />
-  )
+// Rise from the ground beyond the walkable circle. Orbiting the camera cannot
+// move the clouds across the cat or expose a strip of bare ground behind them.
+function createCloudRing() {
+  const geometry = new THREE.RingGeometry(PLAY_RADIUS, PLAY_RADIUS + DEPTH, SEGMENTS, 24)
+  const { position, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i)
+    const z = position.getY(i)
+    const angle = Math.atan2(z, x)
+    const depth = Math.hypot(x, z) - PLAY_RADIUS
+    const rise = 1 - Math.exp(-depth / 12)
+    const billow = Math.sin(17 * angle) + 0.6 * Math.cos(39 * angle)
+    position.setZ(i, 0.04 + rise * (6 + billow))
+    const arc = (i % (SEGMENTS + 1)) / SEGMENTS
+    uv.setXY(i, arc + 0.003 * Math.sin(angle * 13), 1 - depth / DEPTH)
+  }
+  geometry.computeBoundingSphere()
+  return geometry
 }
 
-/**
- * WorldBoundaryClouds
- * Single staggered ring of 44 sculpted grey thunderclouds split into 4 frustum-culled quadrants
- * so center exploration pays 0 cloud draw cost and edge views minimize alpha overdraw.
- */
-export const WorldBoundaryClouds = () => {
-  const { geometry, material, texture, quadrants } = useMemo(() => {
-    const tex = createThunderCloudTexture()
-    const geo = new THREE.PlaneGeometry(1, 1)
-    geo.translate(0, 0.5, 0)
-    const mat = createCloudBillboardMaterial(tex)
-
-    let seed = 7719
-    const prng = () => {
-      seed = (seed * 9301 + 49297) % 233280
-      return seed / 233280
-    }
-
-    const qBuckets = [[], [], [], []]
-    const total = 44
-    for (let i = 0; i < total; i++) {
-      const isBackRow = i % 2 === 1
-      const angle = (i / total) * Math.PI * 2 + (prng() - 0.5) * (Math.PI * 2 / total) * 0.40
-      const radius = (isBackRow ? 150 : 144) + prng() * 6
-      const x = Math.cos(angle) * radius
-      const z = Math.sin(angle) * radius
-      const w = (isBackRow ? 30 : 26) + prng() * 8
-      const h = w * ((isBackRow ? 0.54 : 0.48) + (prng() - 0.5) * 0.08)
-      const y = isBackRow ? 1.8 + prng() * 2.4 : 0.4 + prng() * 1.1
-      const shade = isBackRow ? 0.80 + prng() * 0.12 : 0.90 + prng() * 0.12
-
-      const qIdx = (x >= 0 ? 1 : 0) + (z >= 0 ? 2 : 0)
-      qBuckets[qIdx].push({ pos: [x, y, z], scale: [w, h, 1], shade })
-    }
-
-    return { geometry: geo, material: mat, texture: tex, quadrants: qBuckets }
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      material.dispose()
-      texture.dispose()
-    }
-  }, [geometry, material, texture])
-
-  useFrame(({ clock }) => {
-    cloudUniforms.time.value = clock.getElapsedTime()
+export function WorldBoundaryClouds() {
+  const bank = useRef(null)
+  const texture = useMemo(() => paintCloudBank(), [])
+  const ring = useMemo(() => createCloudRing(), [])
+  useEffect(() => () => {
+    texture.dispose()
+    ring.dispose()
+  }, [texture, ring])
+  useFrame(({ clock, camera }) => {
+    // Keep foreground clouds below the sight line when orbiting close to the ground.
+    const elevation = camera.matrixWorld.elements[9]
+    const cameraRadius = Math.hypot(camera.position.x, camera.position.z)
+    const outside = THREE.MathUtils.smoothstep(cameraRadius, PLAY_RADIUS - 15, PLAY_RADIUS)
+    bank.current.scale.z = 1 - outside * (1 - THREE.MathUtils.smoothstep(elevation, 0, 0.95))
+    bank.current.material.map.offset.x = clock.elapsedTime * 0.002
   })
-
   return (
-    <group>
-      {quadrants.map((items, qIdx) => (
-        <CloudQuadrantMesh
-          key={qIdx}
-          geometry={geometry}
-          material={material}
-          instances={items}
-        />
-      ))}
-    </group>
+    <mesh ref={bank} geometry={ring} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} renderOrder={18}>
+      <meshBasicMaterial map={texture} transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass/>
+    </mesh>
   )
 }

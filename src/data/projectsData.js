@@ -18,8 +18,8 @@ export const projectsData = [
     summary: 'Interactive 2.5D/3D exploratory portfolio diorama built with React Three Fiber, custom shaders, and storybook aesthetics.',
     description: 'An immersive digital sanctuary and interactive diorama built with React Three Fiber and Three.js. Features custom GLSL campfire shaders, dynamic particle embers, floating spores, a reflective emerald water surface, and a seamless dual-layer architectural bridge into an accessible, responsive editorial reading experience.',
     techStack: ['React', 'Three.js', 'React Three Fiber', 'GLSL Shaders', 'Tailwind CSS', 'Web Audio API', 'Vite'],
-    githubUrl: 'https://github.com/HiteshTomar2004/Portfolio-Website',
-    liveUrl: '#',
+    githubUrl: 'https://github.com/HiteshTomar2004/MossDiorama',
+    liveUrl: '#world',
     accentColor: '#52b788',
     rune: '02'
   },

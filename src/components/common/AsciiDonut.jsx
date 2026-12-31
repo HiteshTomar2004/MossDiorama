@@ -1,162 +1,110 @@
-import React, { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { usePortfolioStore } from '../../store/usePortfolioStore'
 
-/**
- * AsciiDonut Component
- * Renders Andy Sloane's 3D rotating ASCII donut (donut.c)
- * Optimized for ~30 FPS directly updating a <pre> element with zero React re-renders.
- * Automatically softens (blurs & dims) when scrolling past the hero so long-form
- * reading sections like Experience remain clean and legible.
- */
-export const AsciiDonut = ({ isLight = false }) => {
-  const wrapRef = useRef(null)
-  const preRef = useRef(null)
-  const mouseRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 })
+// ASCII torus projection adapted from Andy Sloane's donut.c. The clouds
+// share a point table, depth buffer and clock, with different viewing angles.
+const cols = 78
+const rows = 37
+const shades = '.,-~:;=!*#$@'
+const circle = steps => Array.from({ length: steps }, (_, i) => {
+  const angle = Math.PI * 2 * i / steps
+  return [Math.cos(angle), Math.sin(angle)]
+})
+const rim = circle(152)
+const tube = circle(66)
+
+export function AsciiDonut() {
+  const sky = useRef(null)
+  const paused = usePortfolioStore(s => s.is3DMode)
 
   useEffect(() => {
-    const cols = 130
-    const rows = 52
-    const b = new Array(cols * rows)
-    const z = new Float32Array(cols * rows)
-    const chars = '.,-~:;=!*#$@'
+    if (paused) return
+    const container = sky.current
+    const clouds = [...container.children]
+    const depth = new Float32Array(rows * cols)
+    const letters = new Array(rows * (cols + 1))
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    let frame
+    let last = 0
+    let elapsed = 0
+    let visible = false
+    let tilt = 0
+    let target = 0
 
-    let A = 0.5
-    let B = 0.5
-    let animationFrameId
-    let lastTime = 0
-    const frameInterval = 1000 / 30
+    function draw(node, a, b) {
+      const ca = Math.cos(a), sa = Math.sin(a)
+      const cb = Math.cos(b), sb = Math.sin(b)
+      letters.fill(' ')
+      depth.fill(0)
+      for (let y = 0; y < rows - 1; y++) letters[(y + 1) * (cols + 1) - 1] = '\n'
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    const handleMouseMove = (e) => {
-      if (reducedMotion) return
-      const normX = (e.clientX / window.innerWidth) * 2 - 1
-      const normY = (e.clientY / window.innerHeight) * 2 - 1
-      mouseRef.current.targetX = normX * 0.4
-      mouseRef.current.targetY = normY * 0.4
-    }
-
-    const updateScrollBackdrop = () => {
-      if (!wrapRef.current) return
-      const y = window.scrollY || 0
-      // Full crisp presence on hero (0-140px), gently softens & blurs slightly from 140px -> 560px
-      // while remaining clearly visible behind reading sections
-      const t = Math.min(1, Math.max(0, (y - 140) / 420))
-      const blurPx = (t * 1.5).toFixed(2)
-      const opacity = (1 - t * 0.42).toFixed(3)
-      wrapRef.current.style.filter = t > 0.01 ? `blur(${blurPx}px)` : 'none'
-      wrapRef.current.style.opacity = opacity
-    }
-
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
-    window.addEventListener('scroll', updateScrollBackdrop, { passive: true })
-    updateScrollBackdrop()
-
-    const renderFrame = (time) => {
-      if (!reducedMotion) {
-        animationFrameId = requestAnimationFrame(renderFrame)
-      }
-
-      if (time - lastTime < frameInterval && !reducedMotion) return
-      lastTime = time
-
-      mouseRef.current.x += (mouseRef.current.targetX - mouseRef.current.x) * 0.05
-      mouseRef.current.y += (mouseRef.current.targetY - mouseRef.current.y) * 0.05
-
-      if (!reducedMotion) {
-        A += 0.035
-        B += 0.018
-      }
-
-      const curA = A + mouseRef.current.y
-      const curB = B + mouseRef.current.x
-
-      b.fill(' ')
-      z.fill(0)
-
-      const sinA = Math.sin(curA), cosA = Math.cos(curA)
-      const sinB = Math.sin(curB), cosB = Math.cos(curB)
-
-      const xOffset = cols / 2
-      const yOffset = rows / 2
-      const xMult = cols * 0.6
-      const yMult = rows * 0.72
-
-      for (let j = 0; j < 6.28; j += 0.05) {
-        const cosJ = Math.cos(j), sinJ = Math.sin(j)
-        for (let i = 0; i < 6.28; i += 0.018) {
-          const sinI = Math.sin(i), cosI = Math.cos(i)
-          const h = cosJ + 2
-          const D = 1 / (sinI * h * sinA + sinJ * cosA + 5)
-          const t = sinI * h * cosA - sinJ * sinA
-
-          const x = Math.floor(xOffset + xMult * D * (cosI * h * cosB - t * sinB))
-          const y = Math.floor(yOffset + yMult * D * (cosI * h * sinB + t * cosB))
-          const o = x + cols * y
-          const N = Math.floor(
-            8 * ((sinJ * sinA - sinI * cosJ * cosA) * cosB - sinI * cosJ * sinA - sinJ * cosA - cosI * cosJ * sinB)
-          )
-
-          if (y >= 0 && y < rows && x >= 0 && x < cols && D > z[o]) {
-            z[o] = D
-            b[o] = chars[N > 0 ? (N < 12 ? N : 11) : 0]
-          }
+      for (const [cj, sj] of tube) {
+        const radius = cj + 2
+        for (const [ci, si] of rim) {
+          const d = 1 / (si * radius * sa + sj * ca + 5)
+          const t = si * radius * ca - sj * sa
+          const x = Math.floor(cols / 2 + 50 * d * (ci * radius * cb - t * sb))
+          const y = Math.floor(rows / 2 + 24 * d * (ci * radius * sb + t * cb))
+          const index = x + y * cols
+          if (d <= depth[index]) continue
+          depth[index] = d
+          const light = (sj * sa - si * cj * ca) * cb - si * cj * sa - sj * ca - ci * cj * sb
+          letters[index + y] = shades[Math.max(0, Math.min(11, Math.floor(8 * light)))]
         }
       }
-
-      let frameStr = ''
-      for (let r = 0; r < rows; r++) {
-        frameStr += b.slice(r * cols, (r + 1) * cols).join('') + '\n'
-      }
-
-      if (preRef.current) {
-        preRef.current.textContent = frameStr
-      }
+      node.textContent = letters.join('')
     }
 
-    renderFrame(performance.now())
-
-    const handleVisibilityChange = () => {
-      if (reducedMotion) return
-      if (document.hidden) {
-        cancelAnimationFrame(animationFrameId)
-      } else {
-        lastTime = performance.now()
-        animationFrameId = requestAnimationFrame(renderFrame)
-      }
+    function paint() {
+      clouds.forEach((node, i) => {
+        const a = .52 + Math.sin(elapsed * .75 + i * 2) * .45 + tilt
+        draw(node, a, elapsed * (i === 1 ? -.42 : .38) + i * 3 + .3)
+      })
     }
 
-    document.addEventListener('visibilitychange', handleVisibilityChange)
+    function tick(time) {
+      frame = requestAnimationFrame(tick)
+      if (time - last < 50) return
+      elapsed += Math.min(100, time - last) / 1000
+      last = time
+      tilt += (target - tilt) * .13
+      paint()
+    }
 
+    function steer(e) {
+      target = (e.clientY / innerHeight - .5) * .42
+    }
+
+    function sync() {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', steer)
+      container.classList.toggle('resting', !visible || document.hidden)
+      if (!visible || document.hidden || motion.matches) return
+      last = performance.now()
+      window.addEventListener('pointermove', steer, { passive: true })
+      frame = requestAnimationFrame(tick)
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .01
+      sync()
+    }, { threshold: .01 })
+    observer.observe(container)
+    document.addEventListener('visibilitychange', sync)
+    motion.addEventListener('change', sync)
+    paint()
     return () => {
-      cancelAnimationFrame(animationFrameId)
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('scroll', updateScrollBackdrop)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', steer)
+      document.removeEventListener('visibilitychange', sync)
+      motion.removeEventListener('change', sync)
     }
-  }, [])
+  }, [paused])
 
   return (
-    <div
-      ref={wrapRef}
-      className="fixed inset-0 z-0 flex items-center justify-center pointer-events-none select-none overflow-hidden will-change-[filter,opacity]"
-      aria-hidden="true"
-    >
-      <pre
-        ref={preRef}
-        className={`font-mono transition-colors duration-300 ${
-          isLight
-            ? 'text-neutral-900/[0.22] font-semibold'
-            : 'text-[#d4a373]/[0.11]'
-        }`}
-        style={{
-          fontFamily: '"JetBrains Mono", "Courier New", monospace',
-          fontSize: 'clamp(9px, 1.15vw, 16px)',
-          lineHeight: '0.78',
-          letterSpacing: '-0.04em',
-        }}
-      />
+    <div className="clouds" ref={sky} aria-hidden="true">
+      <pre/><pre/><pre/>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { CLEARINGS, RIVER_POINTS, distToPolyline } from './mapConfig'
 import { TREE_OBSTACLES } from './obstacleData'
+import { PLAY_RADIUS } from '../../utils/worldBounds'
 import { getCachedTexture } from '../../utils/textureCache'
 
 // ─────────────────────────────────────────────────────────────────
@@ -328,6 +329,7 @@ export const ForestFlora = () => {
     }
 
     const addProp = (key, x, z, scale = 1.0) => {
+      if (Math.hypot(x, z) > PLAY_RADIUS) return
       // Exclude lake area completely (center: 101.5, -77.0, base radius 10.0 + shoreline margin)
       if (Math.hypot(x - 101.5, z - (-77.0)) < 13.5) return
 
@@ -605,7 +607,7 @@ export const ForestFlora = () => {
     return {
       floraBuckets: buckets,
       stumpList: stumps,
-      stickList: sticks,
+      stickList: sticks.filter(({ x, z }) => Math.hypot(x, z) <= PLAY_RADIUS),
     }
   }, [])
 

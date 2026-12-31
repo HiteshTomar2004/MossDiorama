@@ -37,17 +37,6 @@ export const resumeData = {
       ]
     },
     {
-      period: 'Sept 2025 — Sept 2026',
-      role: 'Technical Team Member',
-      company: 'ACTS-EDC',
-      location: 'Delhi, India',
-      highlights: [
-        'Collaborating on full-stack web platforms and community initiatives, building high-performance interactive interfaces and hackathon portals.',
-        'Engineered responsive React and Vite web experiences with modern state management, component architecture, and deployment workflows.',
-        'Coordinated technical events, hackathons, and developer engagement initiatives across college ecosystems.'
-      ]
-    },
-    {
       period: 'Jan 2025 — Feb 2025',
       role: 'Remote Sensing & GIS Intern',
       company: 'India Space Academy (ISA)',
@@ -100,10 +89,35 @@ export const resumeData = {
     }
   ],
 
+  clubs: [
+    {
+      name: 'AWS Student Builder Group',
+      role: 'Member',
+      period: 'Sept 2026 – present',
+    },
+    {
+      name: 'ACTS-EDC',
+      role: 'Technical Team Member',
+      period: 'Sept 2025 – Sept 2026',
+      description: 'Built hackathon portals with React and Vite and helped organize technical events for the Association of Computing Technology and Science.',
+    },
+  ],
+
   achievements: [
-    'Smart India Hackathon (SIH) 2025: Qualified through multiple evaluation rounds with AI-powered healthcare triage solution.',
-    'Problem Solving: Solved 200+ Data Structures & Algorithms problems across LeetCode and GeeksforGeeks.',
-    'Certifications: Data Structures and Algorithms with C/C++ (Wipro Pregrad) · Remote Sensing and GIS (India Space Academy)'
+    {
+      title: 'Siemens India Innovation Day 2026',
+      description: 'GGSIPU selected me as one of 10 students based on my score in the Siemens “AI for the Real World” Hackathon test.',
+      context: 'At Transform in New Delhi on 18 November 2026, Siemens presented more than 40 live demos. One showed how engineers use a digital twin to test a production line before building it.',
+      source: 'https://press.siemens.com/in/en/pressrelease/siemens-brings-ai-real-world-india-transform-2026-over-40-innovations-showcased',
+    },
+    {
+      title: 'Smart India Hackathon 2025',
+      description: 'Qualified through multiple evaluation rounds with an AI-powered healthcare triage tool.',
+    },
+    {
+      title: 'Problem solving',
+      description: 'Solved over 200 data structures and algorithms problems on LeetCode and GeeksforGeeks.',
+    },
   ],
 
   certifications: [

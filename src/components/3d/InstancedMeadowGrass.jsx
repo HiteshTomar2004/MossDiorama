@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { catLivePos } from '../../store/usePortfolioStore'
+import { PLAY_RADIUS } from '../../utils/worldBounds'
 import { CLEARINGS, RIVER_POINTS, distToPolyline } from './mapConfig'
 
 // ----------------------------------------------------------------------
@@ -176,11 +177,14 @@ export const InstancedMeadowGrass = () => {
       // Keep lake water surface crystal clear
       if (Math.hypot(x - 101.5, z - (-77.0)) < 13.0) return
 
+      // Consume the same seeded draw even for hidden tufts to preserve meadow placements.
+      const scale = 0.85 + prng() * 0.40
+      if (Math.hypot(x, z) > PLAY_RADIUS) return
       const gxIdx = Math.max(0, Math.min(GRID - 1, Math.floor((x + HALF_SPAN) / CELL_SIZE)))
       const gzIdx = Math.max(0, Math.min(GRID - 1, Math.floor((z + HALF_SPAN) / CELL_SIZE)))
       const cell = cells[gzIdx * GRID + gxIdx]
       cell.off.push(x, 0.02, z)
-      cell.scl.push(0.85 + prng() * 0.40)
+      cell.scl.push(scale)
       if (x < cell.minX) cell.minX = x
       if (x > cell.maxX) cell.maxX = x
       if (z < cell.minZ) cell.minZ = z

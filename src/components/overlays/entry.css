@@ -1,0 +1,100 @@
+html:has(.arrival) { overflow: hidden }
+.departing :is(.hill-cat, .world-strip) { visibility: hidden }
+.departing:has(~ .arrival[data-landed=true]), .departing:has(~ .arrival[data-direct=true]) { display: none }
+html:has(.arrival) [data-world-player] { visibility: hidden }
+.preparing-scene { pointer-events: none }
+.arrival.folio {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: none;
+  user-select: none;
+}
+.arrival-sky {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#3530450f .65px, transparent .85px), var(--sky);
+  background-size: 4px 4px, cover;
+}
+.arrival-back {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: max(20px, 4vw);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font-size: 16px;
+}
+.arrival-back:hover, .arrival-caption button { text-decoration: underline; text-underline-offset: 4px }
+.arrival-center {
+  position: absolute;
+  left: 50%;
+  top: 57%;
+  transform: translate(-50%, -50%);
+}
+.arrival .arrival-cat {
+  position: absolute;
+  width: min(62vw, 32dvh, 265px);
+  height: auto;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  translate: -50% 0;
+  transform-origin: center bottom;
+  overflow: visible;
+  will-change: transform;
+}
+.arrival-cat:not([data-pose=jump]) .leap-body,
+.arrival-cat[data-pose=jump] .leap-rest { display: none }
+.arrival .arrival-strip {
+  position: relative;
+  inset: auto;
+  transform: none;
+  pointer-events: none;
+  width: min(82vw, 13.5em);
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.4;
+  padding: 0;
+  height: 2.94em;
+  filter: none;
+}
+.arrival .arrival-strip:after { background: #1b1a22 }
+.arrival-strip > span:not(.arrival-meter) {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  justify-content: center;
+  position: absolute;
+  inset: 0;
+}
+.arrival-original { opacity: 0 }
+.arrival-readout small { font: .62em var(--mono); color: #ffa27a; width: 4ch; text-align: right }
+.arrival-meter {
+  position: absolute;
+  inset: auto 2% 3px;
+  height: 4px;
+  background: #ff5b24;
+  transform-origin: left;
+  transition: transform .2s ease-out;
+}
+.arrival-caption {
+  position: absolute;
+  top: calc(100% + 22px);
+  width: min(95vw, 390px);
+  left: 50%;
+  translate: -50% 0;
+  text-align: center;
+  font-size: clamp(17px, 1.45vw, 21px);
+  font-style: italic;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrival[data-direct=false] .arrival-sky { animation: arrival-in .45s .28s ease-out both }
+  .arrival[data-direct=false] .arrival-original { animation: arrival-out .2s .28s both }
+  .arrival-readout, .arrival-meter, .arrival-caption, .arrival-back { animation: arrival-in .25s .45s both }
+  .arrival[data-leaving=true] { animation: arrival-out .45s ease-in-out both }
+  .arrival[data-leaving=true] .arrival-center { animation: arrival-lift .45s ease-in both }
+}
+@keyframes arrival-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes arrival-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes arrival-lift { to { transform: translate(-50%, -58%) scale(1.065) } }

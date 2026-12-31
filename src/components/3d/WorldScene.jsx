@@ -1,7 +1,6 @@
-import React, { Suspense, useEffect } from 'react'
-import { Canvas } from '@react-three/fiber'
+import React, { Suspense, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { usePortfolioStore } from '../../store/usePortfolioStore'
-import { startSequential3DLoad } from '../../utils/sceneLoader'
 import { CameraManager } from './CameraManager'
 import { EnvironmentTerrain } from './EnvironmentTerrain'
 import { RiverWater } from './RiverWater'
@@ -36,15 +35,19 @@ const STAGE_ORDER = {
   ready: 4,
 }
 
-export const WorldScene = () => {
+// This mounts inside the same Suspense boundary as the final group of assets.
+// The second frame callback means the complete scene has had a render pass.
+function FirstWorldFrame({ onReady }) {
+  const frames = useRef(0)
+  useFrame(() => {
+    if (++frames.current === 2) onReady()
+  })
+  return null
+}
+
+export const WorldScene = ({ onReady }) => {
   const catReady = usePortfolioStore((s) => s.catReady)
   const loadStage = usePortfolioStore((s) => s.loadStage)
-  const loadProgress = usePortfolioStore((s) => s.loadProgress)
-  const loadLabel = usePortfolioStore((s) => s.loadLabel)
-
-  useEffect(() => {
-    startSequential3DLoad()
-  }, [])
 
   const stageIdx = STAGE_ORDER[loadStage] ?? 0
   const showClearing = stageIdx >= STAGE_ORDER.forest
@@ -53,7 +56,7 @@ export const WorldScene = () => {
 
   return (
     <div
-      className="fixed inset-0 w-full h-full bg-[#e6dfd1] overflow-hidden"
+      className="fixed isolate inset-0 w-full h-full bg-[#e6dfd1] overflow-hidden"
       onContextMenu={(e) => e.preventDefault()}
     >
       <Canvas
@@ -132,48 +135,11 @@ export const WorldScene = () => {
 
               <LandmarkRobots />
               <WorldFauna />
+              <FirstWorldFrame onReady={onReady}/>
             </>
           )}
         </Suspense>
       </Canvas>
-
-      {/* Initial Cat-Priority Preloader Overlay (vanishes the instant cat sprites decode) */}
-      {!catReady && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#e6dfd1] text-neutral-900 pointer-events-none select-none"
-        >
-          <div className="w-56 space-y-3 text-center">
-            <p className="font-['Instrument_Serif'] text-2xl tracking-tight text-neutral-800">
-              Moss Diorama
-            </p>
-            <div className="h-[2px] w-full bg-neutral-900/10 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-neutral-800 transition-all duration-300 ease-out"
-                style={{ width: `${Math.max(loadProgress, 12)}%` }}
-              />
-            </div>
-            <p className="font-['JetBrains_Mono'] text-[11px] text-neutral-500">
-              {loadLabel}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Non-blocking subtle corner progress while Stages 2–4 stream sequentially */}
-      {catReady && !showLandmarks && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 left-5 z-30 pointer-events-none select-none flex items-center space-x-2.5 px-3 py-1.5 rounded-lg bg-[#faf7f0]/90 border border-neutral-900/10 shadow-sm text-neutral-700"
-        >
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" />
-          <span className="font-['JetBrains_Mono'] text-[11px] tracking-tight">
-            {loadLabel} ({loadProgress}%)
-          </span>
-        </div>
-      )}
 
       {/* Soft Luminous Parchment Vignette */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_72%,rgba(145,130,110,0.18)_100%)]" />

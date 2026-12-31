@@ -1,0 +1,237 @@
+/* Keep the canvas interactive between the paper controls. */
+.world-hud {
+  --ink: #191923;
+  --paper: #faf7ee;
+  --orange: #fa5320;
+  --edge: clamp(14px, 2vw, 36px);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  color: var(--ink);
+  font: 400 18px/1 'Newsreader', Georgia, serif;
+  user-select: none;
+}
+.world-hud button, .world-panel button { cursor: pointer }
+.world-hud button:focus-visible { outline: 2px solid #3651bf; outline-offset: 2px }
+.world-paper {
+  background: var(--paper);
+  box-shadow: 0 2px 2px #24192f14, 0 6px 22px #24192f21;
+  pointer-events: auto;
+}
+.world-header {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: max(var(--edge), env(safe-area-inset-left));
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+}
+.world-navigation { position: relative }
+.world-tab, .world-tools, .control-strip, .control-strip span,
+.control-strip button, .world-panel-bar, .world-panel-bar button { display: flex; align-items: center }
+.world-hud button svg { width: 19px; height: 19px; stroke-width: 1.7 }
+.world-tab {
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 14px;
+  gap: 8px;
+  transition: background .18s;
+}
+.world-hud .world-tab:is(:hover,[aria-expanded=true]) { background: #39394e }
+.world-index {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(324px, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100dvh - 60px - max(var(--edge), env(safe-area-inset-top)) - env(safe-area-inset-bottom));
+  overflow: auto;
+  padding: 22px 22px 8px;
+}
+.world-index:after, .help-sheet:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/paper-grain.svg');
+  opacity: .09;
+  pointer-events: none;
+}
+.world-brand { font-size: 25px; letter-spacing: -.04em; margin-bottom: 16px }
+.world-brand span, .help-sheet h2 span { color: var(--orange); font-weight: 800 }
+.world-index nav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-block: 14px;
+  border-top: 1px solid #19192333;
+  font-size: 21px;
+}
+.world-index nav small { font-size: 14px; font-style: italic }
+.world-index button:is(:hover,[aria-current]) { color: #b63913 }
+.world-header > .world-tab span { margin-left: -4px }
+.world-tools { margin-left: auto; margin-right: 12px; gap: 2px }
+.world-tools .world-tab { width: 40px; padding: 0; justify-content: center }
+.world-tools button[aria-pressed=true] { color: #ff975e }
+.world-map, .world-help {
+  position: absolute;
+  bottom: max(var(--edge),env(safe-area-inset-bottom));
+}
+.world-map { right: var(--edge); display: grid; justify-items: center }
+.map-dial {
+  position: relative;
+  width: 134px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #fffdf5;
+  cursor: crosshair;
+  background: radial-gradient(#33223325 .75px,transparent 1px) center/10px 10px, var(--paper);
+}
+.map-dial > svg { width: 100%; stroke: #29243755; fill: none; stroke-width: .65; pointer-events: none }
+.map-dial .north { position: absolute; right: 17%; top: 13%; font: bold 10px/1 monospace; color: #bb3513; pointer-events: none }
+.map-dial button, .cat-pin {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.map-dial button {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--paper);
+  color: var(--paper);
+  background: var(--ink);
+  transition: scale .15s, background .15s;
+}
+.map-dial button svg { width: 15px; height: 15px; stroke-width: 2 }
+.map-dial button[aria-current] { background: #b6c5ef; color: var(--ink) }
+.map-dial button:is(:hover,:focus-visible) { background: #b43913; color: white; scale: 1.16; z-index: 2 }
+.cat-pin { width: 12px; height: 12px; background: var(--orange); border: 2px solid var(--paper); box-shadow: 0 0 0 1px #ae3e0f; pointer-events: none }
+.map-caption {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 7px 12px 5px;
+  transform: rotate(-3deg);
+  margin-top: -7px;
+  font-size: 15px;
+  box-shadow: 0 0 0 2px var(--paper);
+  white-space: nowrap;
+}
+.world-help { left: var(--edge); pointer-events: auto }
+.world-tab, .control-strip {
+  background: var(--ink);
+  color: var(--paper);
+  width: fit-content;
+  box-shadow: 0 0 0 2px var(--paper), 0 4px 15px #17122633;
+  font-size: 16px;
+}
+.control-strip button { padding: 0 14px; height: 40px; gap: 9px }
+.control-strip span { color: var(--ink); background: var(--paper); padding-left: 14px }
+.control-strip span button { padding: 0 10px }
+.control-strip span svg { width: 16px }
+.help-sheet {
+  background-color: var(--paper);
+  position: absolute;
+  bottom: 54px;
+  width: min(324px, calc(100vw - 2 * var(--edge)));
+  padding: 24px;
+  line-height: 1.3;
+  font-size: 16px;
+  max-height: calc(100dvh - 165px);
+  overflow: auto;
+  z-index: 1;
+}
+.help-sheet h2 { font-size: 27px; letter-spacing: -.04em }
+.help-sheet dl { margin: 14px 0 }
+.help-sheet dl div { display: flex; justify-content: space-between; gap: 8px; padding-block: 8px; border-top: 1px solid #19192330 }
+.help-sheet dd { text-align: right }
+.help-sheet p { font-style: italic }
+[data-world-player=true] {
+  left: max(12px,env(safe-area-inset-left));
+  bottom: max(16px,env(safe-area-inset-bottom));
+  max-width: calc(100vw - 24px);
+}
+[data-world-player=true] > div {
+  max-width: 100%;
+  max-height: calc(100dvh - 112px);
+  overflow-y: auto;
+  border-radius: 4px;
+  background: #faf7ee;
+}
+.world-hud:has(.world-index:not([hidden])) ~ [data-world-player=true] { visibility: hidden }
+
+/* The same sections as the 2D page, constrained to a reading surface. */
+.world-panel {
+  width: min(92vw, 1170px);
+  max-width: none;
+  max-height: 87dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #9fa0b4 var(--paper);
+  color-scheme: light;
+  box-shadow: 0 20px 74px #10102766;
+}
+.world-panel::backdrop { background: #17172b99 }
+.world-panel-inner { position: relative }
+.world-panel-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 56px;
+  padding: 0 5%;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.world-panel-bar span { text-transform: uppercase; font: 12px var(--mono); letter-spacing: .08em }
+.world-panel-bar button { height: 44px; gap: 9px; font-size: 17px }
+.world-panel-bar button:hover { text-decoration: underline; text-underline-offset: 4px }
+.world-panel .folio-width { width: 90% }
+.world-panel .folio-section { padding: 46px 0 56px; scroll-margin-top: 56px }
+.world-panel .folio-section h2 { font-size: clamp(42px,5vw,72px) }
+.world-panel .section-head { margin-bottom: 32px }
+.world-panel .work-sheet { animation: none; min-height: 290px }
+.world-panel .work-sheet p { font-size: 17px }
+.world-panel .work-sheet h3 button { font-size: clamp(28px, 2.5vw, 34px) }
+.world-panel .bio-layout { gap: 30px 6% }
+.world-panel .bio-layout > p { font-size: 23px }
+.world-panel summary { font-size: 24px }
+.world-panel .note-row > span:nth-child(2) { font-size: 24px }
+.world-panel .note-row { padding-block: 22px }
+.world-panel .contact h2 { font-size: clamp(68px,10vw,140px) }
+.world-panel .contact details { margin-top: 32px }
+.world-panel .reading-sheet { max-height: 81dvh }
+@media (prefers-reduced-motion: no-preference) {
+  .world-panel[open], .help-sheet, .world-index:not([hidden]) { animation: unfold .2s ease-out }
+}
+@media (max-width: 970px) {
+  .map-dial { width: 117px }
+  .map-dial button { width: 26px; height: 26px }
+  .map-dial button svg { width: 14px; height: 14px }
+}
+@media (max-width: 640px) {
+  .world-hud { --edge: 12px }
+  .world-tab { font-size: 15px; padding: 0 11px; gap: 6px }
+  .world-help { bottom: max(19px, env(safe-area-inset-bottom)) }
+  .control-strip { font-size: 14px }
+  .control-strip button { padding: 0 9px; gap: 5px }
+  .control-strip span { padding-left: 8px }
+  .control-strip span button { padding: 0 6px }
+  .world-panel { width: 95vw; max-height: 92dvh }
+  .world-panel .folio-section { padding: 30px 0 42px }
+  .world-panel .work-sheet { min-height: 244px }
+  .world-panel .note-row { gap: 10px }
+  .world-panel .note-row > span:nth-child(2) { font-size: 22px }
+  .map-dial { width: 112px }
+  .map-caption { font-size: 13px; padding: 6px 8px }
+  .world-hud:has(.help-sheet) .world-map, .world-hud[data-player=true] .world-map { display: none }
+}
+@media (max-width: 374px) {
+  .world-header > .world-tab span { display: none }
+  .control-strip > button { font-size: 0; gap: 0 }
+  .control-strip span { font-size: 13px }
+}
